@@ -8,10 +8,13 @@ import {
   Alert,
   RefreshControl,
   Animated,
+  StatusBar,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { format } from 'date-fns';
 import { LinearGradient } from 'expo-linear-gradient';
+import { BlurView } from 'expo-blur';
 import { Ionicons } from '@expo/vector-icons';
 import { Card } from '../components/Card';
 import { Button } from '../components/Button';
@@ -20,6 +23,7 @@ import { ErrorState } from '../components/feedback/ErrorState';
 import { useOfflineSync } from '../hooks/useOfflineSync';
 import { haptic } from '../libs/haptics';
 import SyncService from '../services/SyncService';
+import { colors, gradients } from '../theme';
 
 const OfflineQueueScreen = () => {
   const { queuedReports, unsyncedCount, forceSyncReport, manualSync, isOnline } = useOfflineSync();
@@ -38,6 +42,11 @@ const OfflineQueueScreen = () => {
       useNativeDriver: true,
     }).start();
   }, []);
+
+  useEffect(() => {
+    // Reload stats when queuedReports changes
+    loadQueueStats();
+  }, [queuedReports]);
 
   const loadQueueStats = async () => {
     try {
@@ -193,11 +202,12 @@ const OfflineQueueScreen = () => {
           }],
         }}
       >
-        <Card style={styles.reportCard}>
-          <LinearGradient
-            colors={['#ffffff', '#f8fafc']}
-            style={styles.cardGradient}
-          >
+        <View style={styles.reportCard}>
+          <BlurView intensity={60} style={styles.cardBlur}>
+            <LinearGradient
+              colors={['rgba(255, 255, 255, 0.95)', 'rgba(255, 255, 255, 0.85)']}
+              style={styles.cardGradient}
+            >
             <View style={styles.reportHeader}>
               <View style={styles.reportTitleContainer}>
                 <View style={[styles.severityIndicator, { backgroundColor: severityColor }]} />
@@ -273,59 +283,84 @@ const OfflineQueueScreen = () => {
               </View>
             </View>
           </LinearGradient>
-        </Card>
-      </Animated.View>
-    );
-  };
+        </BlurView>
+      </View>
+    </Animated.View>
+  );
+};
 
   if (syncing && queuedReports.length === 0) {
     return (
-      <SafeAreaView style={styles.container}>
+      <View style={styles.container}>
+        <StatusBar barStyle="light-content" backgroundColor={colors.primary[500]} />
         <View style={styles.loadingContainer}>
           <LoadingSpinner size="large" />
           <Text style={styles.loadingText}>Loading queue...</Text>
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
+      <StatusBar barStyle="light-content" backgroundColor={colors.primary[500]} />
       <LinearGradient
-        colors={['#3b82f6', '#2563eb']}
+        colors={gradients.primary}
         style={styles.headerGradient}
       >
-        <View style={styles.header}>
-          <View>
-            <Text style={styles.greeting}>Sync Status</Text>
-            <Text style={styles.title}>Upload Queue</Text>
+        <SafeAreaView edges={['top']}>
+          <View style={styles.header}>
+            <View>
+              <Text style={styles.greeting}>Sync Status</Text>
+              <Text style={styles.title}>Upload Queue</Text>
+            </View>
+            <View style={styles.connectionStatus}>
+              <View style={[styles.connectionDot, { backgroundColor: isOnline ? colors.success : colors.error }]} />
+              <Text style={styles.connectionText}>
+                {isOnline ? 'Online' : 'Offline'}
+              </Text>
+            </View>
           </View>
-          <View style={styles.connectionStatus}>
-            <View style={[styles.connectionDot, { backgroundColor: isOnline ? '#10b981' : '#ef4444' }]} />
-            <Text style={styles.connectionText}>
-              {isOnline ? 'Online' : 'Offline'}
-            </Text>
-          </View>
-        </View>
 
-        <View style={styles.statsContainer}>
-          <View style={styles.statCard}>
-            <Text style={styles.statNumber}>{queueStats.total}</Text>
-            <Text style={styles.statLabel}>Total</Text>
+          <View style={styles.statsContainer}>
+            <BlurView intensity={40} style={styles.statCard}>
+              <LinearGradient
+                colors={['rgba(255, 255, 255, 0.3)', 'rgba(255, 255, 255, 0.15)']}
+                style={styles.statGradient}
+              >
+                <Text style={styles.statNumber}>{queueStats.total}</Text>
+                <Text style={styles.statLabel}>Total</Text>
+              </LinearGradient>
+            </BlurView>
+            <BlurView intensity={40} style={styles.statCard}>
+              <LinearGradient
+                colors={['rgba(255, 255, 255, 0.3)', 'rgba(255, 255, 255, 0.15)']}
+                style={styles.statGradient}
+              >
+                <Text style={styles.statNumber}>{queueStats.pending}</Text>
+                <Text style={styles.statLabel}>Pending</Text>
+              </LinearGradient>
+            </BlurView>
+            <BlurView intensity={40} style={styles.statCard}>
+              <LinearGradient
+                colors={['rgba(255, 255, 255, 0.3)', 'rgba(255, 255, 255, 0.15)']}
+                style={styles.statGradient}
+              >
+                <Text style={styles.statNumber}>{queueStats.synced}</Text>
+                <Text style={styles.statLabel}>Synced</Text>
+              </LinearGradient>
+            </BlurView>
+            <BlurView intensity={40} style={styles.statCard}>
+              <LinearGradient
+                colors={['rgba(255, 255, 255, 0.3)', 'rgba(255, 255, 255, 0.15)']}
+                style={styles.statGradient}
+              >
+                <Text style={styles.statNumber}>{queueStats.failed}</Text>
+                <Text style={styles.statLabel}>Failed</Text>
+              </LinearGradient>
+            </BlurView>
           </View>
-          <View style={styles.statCard}>
-            <Text style={styles.statNumber}>{queueStats.pending}</Text>
-            <Text style={styles.statLabel}>Pending</Text>
-          </View>
-          <View style={styles.statCard}>
-            <Text style={styles.statNumber}>{queueStats.synced}</Text>
-            <Text style={styles.statLabel}>Synced</Text>
-          </View>
-          <View style={styles.statCard}>
-            <Text style={styles.statNumber}>{queueStats.failed}</Text>
-            <Text style={styles.statLabel}>Failed</Text>
-          </View>
-        </View>
+        </SafeAreaView>
       </LinearGradient>
 
       {queueStats.pending > 0 && isOnline && (
@@ -367,14 +402,14 @@ const OfflineQueueScreen = () => {
           </View>
         }
       />
-    </SafeAreaView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f1f5f9',
+    backgroundColor: colors.background,
   },
   loadingContainer: {
     flex: 1,
@@ -384,46 +419,50 @@ const styles = StyleSheet.create({
   loadingText: {
     marginTop: 16,
     fontSize: 16,
-    color: '#64748b',
-    fontWeight: '500',
+    color: colors.neutral[600],
+    fontWeight: '600',
   },
   headerGradient: {
-    paddingBottom: 24,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
+    paddingBottom: 28,
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 0,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     paddingHorizontal: 20,
-    paddingTop: 8,
-    marginBottom: 20,
+    paddingTop: 12,
+    marginBottom: 24,
   },
   greeting: {
     fontSize: 14,
-    color: 'rgba(255, 255, 255, 0.8)',
-    fontWeight: '500',
+    color: 'rgba(255, 255, 255, 0.85)',
+    fontWeight: '600',
     marginBottom: 4,
+    letterSpacing: 0.5,
   },
   title: {
-    fontSize: 28,
+    fontSize: 32,
     fontWeight: '900',
     color: '#fff',
+    letterSpacing: -0.5,
   },
   connectionStatus: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    backgroundColor: 'rgba(255, 255, 255, 0.25)',
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 16,
+    borderRadius: 20,
     gap: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
   },
   connectionDot: {
     width: 8,
@@ -434,20 +473,23 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 12,
     fontWeight: '700',
+    letterSpacing: 0.5,
   },
   statsContainer: {
     flexDirection: 'row',
     paddingHorizontal: 20,
-    gap: 12,
+    gap: 8,
   },
   statCard: {
     flex: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
     borderRadius: 16,
-    padding: 16,
-    alignItems: 'center',
+    overflow: 'hidden',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.3)',
+  },
+  statGradient: {
+    padding: 12,
+    alignItems: 'center',
   },
   statNumber: {
     fontSize: 24,
@@ -456,9 +498,11 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   statLabel: {
-    fontSize: 11,
-    color: 'rgba(255, 255, 255, 0.9)',
-    fontWeight: '600',
+    fontSize: 10,
+    color: 'rgba(255, 255, 255, 0.95)',
+    fontWeight: '700',
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
   },
   actionBar: {
     paddingHorizontal: 16,
@@ -472,19 +516,25 @@ const styles = StyleSheet.create({
   },
   list: {
     padding: 16,
+    paddingBottom: 100,
   },
   reportCard: {
     marginBottom: 16,
-    borderRadius: 16,
+    borderRadius: 20,
     overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.5)',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 0,
+  },
+  cardBlur: {
+    borderRadius: 20,
   },
   cardGradient: {
-    padding: 16,
+    padding: 18,
   },
   reportHeader: {
     flexDirection: 'row',
@@ -504,9 +554,10 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
   reportTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#1e293b',
+    fontSize: 17,
+    fontWeight: '800',
+    color: colors.neutral[900],
+    letterSpacing: -0.3,
   },
   statusBadge: {
     flexDirection: 'row',
@@ -526,7 +577,7 @@ const styles = StyleSheet.create({
   },
   reportNotes: {
     fontSize: 14,
-    color: '#64748b',
+    color: colors.neutral[600],
     lineHeight: 20,
     marginBottom: 12,
   },
@@ -582,17 +633,18 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    backgroundColor: '#dbeafe',
-    borderRadius: 8,
+    backgroundColor: colors.primary[100],
+    borderRadius: 10,
   },
   syncButtonText: {
     fontSize: 12,
-    color: '#3b82f6',
+    color: colors.primary[700],
     fontWeight: '700',
+    letterSpacing: 0.3,
   },
   deleteButton: {
     padding: 8,
-    borderRadius: 8,
+    borderRadius: 10,
     backgroundColor: '#fee2e2',
   },
   empty: {
@@ -602,13 +654,13 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 18,
-    color: '#64748b',
-    fontWeight: '600',
+    color: colors.neutral[600],
+    fontWeight: '700',
     marginTop: 16,
   },
   emptySubtext: {
     fontSize: 14,
-    color: '#94a3b8',
+    color: colors.neutral[400],
     textAlign: 'center',
     marginTop: 8,
     paddingHorizontal: 32,

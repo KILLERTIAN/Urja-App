@@ -8,12 +8,15 @@ import {
   RefreshControl,
   Animated,
   Easing,
+  StatusBar,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { LinearGradient } from 'expo-linear-gradient';
+import { BlurView } from 'expo-blur';
 import { Ionicons } from '@expo/vector-icons';
 import { Card } from '../components/Card';
 import { SkeletonLoader, SkeletonList } from '../components/feedback/SkeletonLoader';
@@ -21,6 +24,7 @@ import { useStore } from '../store/useStore';
 import { fetchTasks } from '../api/tasks';
 import { saveTasks } from '../libs/db';
 import { haptic } from '../libs/haptics';
+import { colors, gradients } from '../theme';
 
 const DashboardScreen = () => {
   const navigation = useNavigation();
@@ -50,7 +54,7 @@ const DashboardScreen = () => {
         Animated.timing(fadeAnim, {
           toValue: 1,
           duration: 400,
-          delay: index * 100,
+          delay: index * 80,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
@@ -58,34 +62,34 @@ const DashboardScreen = () => {
           toValue: 0,
           friction: 8,
           tension: 40,
-          delay: index * 100,
+          delay: index * 80,
           useNativeDriver: true,
         }),
         Animated.spring(scaleAnim, {
           toValue: 1,
           friction: 6,
           tension: 40,
-          delay: index * 100,
+          delay: index * 80,
           useNativeDriver: true,
         }),
       ]).start();
     }, []);
 
     const priorityColorMap = {
-      low: '#10b981',
-      medium: '#f59e0b',
-      high: '#ef4444',
+      low: colors.success,
+      medium: colors.warning,
+      high: colors.error,
       urgent: '#dc2626',
     } as const;
-    const priorityColor: string = priorityColorMap[item.priority as keyof typeof priorityColorMap] || '#64748b';
+    const priorityColor: string = priorityColorMap[item.priority as keyof typeof priorityColorMap] || colors.neutral[500];
 
     const priorityGradientMap = {
-      low: ['#10b981', '#059669'],
-      medium: ['#f59e0b', '#d97706'],
-      high: ['#ef4444', '#dc2626'],
+      low: [colors.success, '#059669'],
+      medium: [colors.warning, colors.primary[600]],
+      high: [colors.error, '#dc2626'],
       urgent: ['#dc2626', '#991b1b'],
     } as const;
-    const priorityGradient: readonly string[] = priorityGradientMap[item.priority as keyof typeof priorityGradientMap] || ['#64748b', '#475569'];
+    const priorityGradient: readonly string[] = priorityGradientMap[item.priority as keyof typeof priorityGradientMap] || [colors.neutral[500], colors.neutral[600]];
 
     const statusIconMap = {
       assigned: 'time-outline',
@@ -112,48 +116,52 @@ const DashboardScreen = () => {
           }}
           activeOpacity={0.7}
         >
-          <Card style={styles.taskCard}>
-            <LinearGradient
-              colors={['#ffffff', '#f8fafc']}
-              style={styles.cardGradient}
-            >
-              <View style={styles.taskHeader}>
-                <View style={styles.taskTitleContainer}>
-                  <Ionicons name="business" size={20} color="#3b82f6" />
-                  <Text style={styles.taskTitle} numberOfLines={1}>
-                    {item.substationName}
-                  </Text>
+          <View style={styles.taskCard}>
+            <BlurView intensity={60} style={styles.cardBlur}>
+              <LinearGradient
+                colors={['rgba(255, 255, 255, 0.95)', 'rgba(255, 255, 255, 0.85)']}
+                style={styles.cardGradient}
+              >
+                <View style={styles.taskHeader}>
+                  <View style={styles.taskTitleContainer}>
+                    <View style={[styles.iconContainer, { backgroundColor: colors.primary[100] }]}>
+                      <Ionicons name="business" size={20} color={colors.primary[700]} />
+                    </View>
+                    <Text style={styles.taskTitle} numberOfLines={1}>
+                      {item.substationName}
+                    </Text>
+                  </View>
+                  <LinearGradient
+                    colors={priorityGradient}
+                    style={styles.priorityBadge}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                  >
+                    <Text style={styles.priorityText}>{item.priority.toUpperCase()}</Text>
+                  </LinearGradient>
                 </View>
-                <LinearGradient
-                  colors={priorityGradient}
-                  style={styles.priorityBadge}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                >
-                  <Text style={styles.priorityText}>{item.priority.toUpperCase()}</Text>
-                </LinearGradient>
-              </View>
 
-              <Text style={styles.taskDescription} numberOfLines={2}>
-                {item.description}
-              </Text>
+                <Text style={styles.taskDescription} numberOfLines={2}>
+                  {item.description}
+                </Text>
 
-              <View style={styles.taskFooter}>
-                <View style={styles.dateContainer}>
-                  <Ionicons name="calendar-outline" size={14} color="#94a3b8" />
-                  <Text style={styles.taskDate}>
-                    {format(new Date(item.assignedAt), 'MMM dd, yyyy')}
-                  </Text>
+                <View style={styles.taskFooter}>
+                  <View style={styles.dateContainer}>
+                    <Ionicons name="calendar-outline" size={14} color={colors.primary[600]} />
+                    <Text style={styles.taskDate}>
+                      {format(new Date(item.assignedAt), 'MMM dd, yyyy')}
+                    </Text>
+                  </View>
+                  <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.status) + '20' }]}>
+                    <Ionicons name={statusIcon} size={14} color={getStatusColor(item.status)} />
+                    <Text style={[styles.taskStatus, { color: getStatusColor(item.status) }]}>
+                      {item.status.replace('_', ' ').toUpperCase()}
+                    </Text>
+                  </View>
                 </View>
-                <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.status) + '20' }]}>
-                  <Ionicons name={statusIcon} size={14} color={getStatusColor(item.status)} />
-                  <Text style={[styles.taskStatus, { color: getStatusColor(item.status) }]}>
-                    {item.status.replace('_', ' ').toUpperCase()}
-                  </Text>
-                </View>
-              </View>
-            </LinearGradient>
-          </Card>
+              </LinearGradient>
+            </BlurView>
+          </View>
         </TouchableOpacity>
       </Animated.View>
     );
@@ -166,76 +174,97 @@ const DashboardScreen = () => {
   // Show loading skeleton while data is loading
   if (isLoading && tasks.length === 0) {
     return (
-      <SafeAreaView style={styles.container}>
+      <View style={styles.container}>
+        <StatusBar barStyle="light-content" backgroundColor={colors.primary[500]} />
         <LinearGradient
-          colors={['#3b82f6', '#2563eb']}
+          colors={gradients.primary}
           style={styles.headerGradient}
         >
+          <SafeAreaView edges={['top']}>
+            <View style={styles.header}>
+              <View>
+                <Text style={styles.greeting}>Welcome back!</Text>
+                <Text style={styles.title}>My Tasks</Text>
+              </View>
+            </View>
+            
+            <View style={styles.statsContainer}>
+              <View style={styles.statCard}>
+                <SkeletonLoader width={40} height={24} />
+                <SkeletonLoader width={60} height={12} style={{ marginTop: 4 }} />
+              </View>
+              <View style={styles.statCard}>
+                <SkeletonLoader width={40} height={24} />
+                <SkeletonLoader width={60} height={12} style={{ marginTop: 4 }} />
+              </View>
+              <View style={styles.statCard}>
+                <SkeletonLoader width={40} height={24} />
+                <SkeletonLoader width={60} height={12} style={{ marginTop: 4 }} />
+              </View>
+            </View>
+          </SafeAreaView>
+        </LinearGradient>
+
+        <SkeletonList count={5} style={styles.list} />
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      <StatusBar barStyle="light-content" backgroundColor={colors.primary[500]} />
+      <LinearGradient
+        colors={gradients.primary}
+        style={styles.headerGradient}
+      >
+        <SafeAreaView edges={['top']}>
           <View style={styles.header}>
             <View>
               <Text style={styles.greeting}>Welcome back!</Text>
               <Text style={styles.title}>My Tasks</Text>
             </View>
+            {!isOnline && (
+              <View style={styles.offlineBadge}>
+                <Ionicons name="cloud-offline" size={16} color="#fff" />
+                <Text style={styles.offlineText}>Offline</Text>
+              </View>
+            )}
           </View>
           
           <View style={styles.statsContainer}>
-            <View style={styles.statCard}>
-              <SkeletonLoader width={40} height={24} />
-              <SkeletonLoader width={60} height={12} style={{ marginTop: 4 }} />
-            </View>
-            <View style={styles.statCard}>
-              <SkeletonLoader width={40} height={24} />
-              <SkeletonLoader width={60} height={12} style={{ marginTop: 4 }} />
-            </View>
-            <View style={styles.statCard}>
-              <SkeletonLoader width={40} height={24} />
-              <SkeletonLoader width={60} height={12} style={{ marginTop: 4 }} />
-            </View>
+            <BlurView intensity={40} style={styles.statCard}>
+              <LinearGradient
+                colors={['rgba(255, 255, 255, 0.3)', 'rgba(255, 255, 255, 0.15)']}
+                style={styles.statGradient}
+              >
+                <Text style={styles.statNumber}>{tasks.length}</Text>
+                <Text style={styles.statLabel}>Total</Text>
+              </LinearGradient>
+            </BlurView>
+            <BlurView intensity={40} style={styles.statCard}>
+              <LinearGradient
+                colors={['rgba(255, 255, 255, 0.3)', 'rgba(255, 255, 255, 0.15)']}
+                style={styles.statGradient}
+              >
+                <Text style={styles.statNumber}>
+                  {tasks.filter(t => t.status === 'in_progress').length}
+                </Text>
+                <Text style={styles.statLabel}>Active</Text>
+              </LinearGradient>
+            </BlurView>
+            <BlurView intensity={40} style={styles.statCard}>
+              <LinearGradient
+                colors={['rgba(255, 255, 255, 0.3)', 'rgba(255, 255, 255, 0.15)']}
+                style={styles.statGradient}
+              >
+                <Text style={styles.statNumber}>
+                  {tasks.filter(t => t.status === 'completed').length}
+                </Text>
+                <Text style={styles.statLabel}>Done</Text>
+              </LinearGradient>
+            </BlurView>
           </View>
-        </LinearGradient>
-
-        <SkeletonList count={5} style={styles.list} />
-      </SafeAreaView>
-    );
-  }
-
-  return (
-    <SafeAreaView style={styles.container}>
-      <LinearGradient
-        colors={['#3b82f6', '#2563eb']}
-        style={styles.headerGradient}
-      >
-        <View style={styles.header}>
-          <View>
-            <Text style={styles.greeting}>Welcome back!</Text>
-            <Text style={styles.title}>My Tasks</Text>
-          </View>
-          {!isOnline && (
-            <View style={styles.offlineBadge}>
-              <Ionicons name="cloud-offline" size={16} color="#fff" />
-              <Text style={styles.offlineText}>Offline</Text>
-            </View>
-          )}
-        </View>
-        
-        <View style={styles.statsContainer}>
-          <View style={styles.statCard}>
-            <Text style={styles.statNumber}>{tasks.length}</Text>
-            <Text style={styles.statLabel}>Total Tasks</Text>
-          </View>
-          <View style={styles.statCard}>
-            <Text style={styles.statNumber}>
-              {tasks.filter(t => t.status === 'in_progress').length}
-            </Text>
-            <Text style={styles.statLabel}>In Progress</Text>
-          </View>
-          <View style={styles.statCard}>
-            <Text style={styles.statNumber}>
-              {tasks.filter(t => t.status === 'completed').length}
-            </Text>
-            <Text style={styles.statLabel}>Completed</Text>
-          </View>
-        </View>
+        </SafeAreaView>
       </LinearGradient>
 
       <FlatList
@@ -247,87 +276,90 @@ const DashboardScreen = () => {
           <RefreshControl
             refreshing={isLoading}
             onRefresh={refetch}
-            tintColor="#3b82f6"
-            colors={['#3b82f6']}
+            tintColor={colors.primary[500]}
+            colors={[colors.primary[500]]}
           />
         }
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Ionicons name="clipboard-outline" size={64} color="#cbd5e1" />
+            <Ionicons name="clipboard-outline" size={64} color={colors.neutral[300]} />
             <Text style={styles.emptyText}>No tasks assigned</Text>
             <Text style={styles.emptySubtext}>New tasks will appear here</Text>
           </View>
         }
       />
-    </SafeAreaView>
+    </View>
   );
 };
 
 const getStatusColor = (status: string) => {
   switch (status) {
     case 'completed':
-      return '#10b981';
+      return colors.success;
     case 'in_progress':
-      return '#f59e0b';
+      return colors.warning;
     case 'urgent':
-      return '#dc2626';
+      return colors.error;
     default:
-      return '#64748b';
+      return colors.neutral[500];
   }
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f1f5f9',
+    backgroundColor: colors.background,
   },
   headerGradient: {
-    paddingBottom: 24,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
+    paddingBottom: 28,
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 0,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     paddingHorizontal: 20,
-    paddingTop: 8,
-    marginBottom: 20,
+    paddingTop: 12,
+    marginBottom: 24,
   },
   greeting: {
     fontSize: 14,
-    color: 'rgba(255, 255, 255, 0.8)',
-    fontWeight: '500',
+    color: 'rgba(255, 255, 255, 0.85)',
+    fontWeight: '600',
     marginBottom: 4,
+    letterSpacing: 0.5,
   },
   title: {
-    fontSize: 28,
+    fontSize: 32,
     fontWeight: '900',
     color: '#fff',
+    letterSpacing: -0.5,
   },
   offlineBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(245, 158, 11, 0.9)',
+    backgroundColor: 'rgba(239, 68, 68, 0.9)',
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 16,
+    borderRadius: 20,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
     shadowRadius: 4,
-    elevation: 3,
+    elevation: 0,
   },
   offlineText: {
     color: '#fff',
     fontSize: 12,
     fontWeight: '700',
+    letterSpacing: 0.5,
   },
   statsContainer: {
     flexDirection: 'row',
@@ -336,78 +368,96 @@ const styles = StyleSheet.create({
   },
   statCard: {
     flex: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
     borderRadius: 16,
-    padding: 16,
-    alignItems: 'center',
+    overflow: 'hidden',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.3)',
   },
+  statGradient: {
+    padding: 16,
+    alignItems: 'center',
+  },
   statNumber: {
-    fontSize: 24,
+    fontSize: 28,
     fontWeight: '900',
     color: '#fff',
     marginBottom: 4,
   },
   statLabel: {
     fontSize: 11,
-    color: 'rgba(255, 255, 255, 0.9)',
-    fontWeight: '600',
+    color: 'rgba(255, 255, 255, 0.95)',
+    fontWeight: '700',
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
   },
   list: {
     padding: 16,
+    paddingBottom: 100,
   },
   taskCard: {
     marginBottom: 16,
-    borderRadius: 16,
+    borderRadius: 20,
     overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.5)',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 0,
+  },
+  cardBlur: {
+    borderRadius: 20,
   },
   cardGradient: {
-    padding: 16,
+    padding: 18,
   },
   taskHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 14,
   },
   taskTitleContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 12,
     flex: 1,
     marginRight: 12,
   },
+  iconContainer: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   taskTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#1e293b',
+    fontSize: 17,
+    fontWeight: '800',
+    color: colors.neutral[900],
     flex: 1,
+    letterSpacing: -0.3,
   },
   priorityBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 10,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
+    shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
-    shadowRadius: 2,
-    elevation: 2,
+    shadowRadius: 3,
+    elevation: 0,
   },
   priorityText: {
     color: '#fff',
     fontSize: 10,
     fontWeight: '900',
-    letterSpacing: 0.5,
+    letterSpacing: 0.8,
   },
   taskDescription: {
     fontSize: 14,
-    color: '#64748b',
+    color: colors.neutral[600],
     marginBottom: 16,
     lineHeight: 20,
   },
@@ -423,8 +473,8 @@ const styles = StyleSheet.create({
   },
   taskDate: {
     fontSize: 12,
-    color: '#94a3b8',
-    fontWeight: '500',
+    color: colors.primary[700],
+    fontWeight: '600',
   },
   statusBadge: {
     flexDirection: 'row',
@@ -432,12 +482,12 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 8,
+    borderRadius: 10,
   },
   taskStatus: {
     fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.3,
+    fontWeight: '800',
+    letterSpacing: 0.5,
   },
   empty: {
     alignItems: 'center',
@@ -446,13 +496,13 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 18,
-    color: '#64748b',
-    fontWeight: '600',
+    color: colors.neutral[600],
+    fontWeight: '700',
     marginTop: 16,
   },
   emptySubtext: {
     fontSize: 14,
-    color: '#94a3b8',
+    color: colors.neutral[400],
     marginTop: 8,
   },
 });

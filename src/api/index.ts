@@ -1,26 +1,18 @@
 import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
-import Constants from 'expo-constants';
 import { Platform } from 'react-native';
+import { API_BASE_URL, getFallbackApiUrl } from '../config/env';
 
-// Get API URL from expo constants (loaded from .env)
-// Try multiple URLs for better connectivity
-const POSSIBLE_URLS = [
-  Constants.expoConfig?.extra?.apiUrl,
-  'http://192.168.1.15:3000/api',
-  'http://localhost:3000/api',
-  'http://127.0.0.1:3000/api',
-  'http://10.0.2.2:3000/api', // Android emulator
-];
+// Use centralized API URL from config
+const BASE_URL = API_BASE_URL || getFallbackApiUrl();
 
-const API_BASE_URL = POSSIBLE_URLS.find(url => url) || 'http://192.168.1.15:3000/api';
-
-console.log('API Base URL:', API_BASE_URL);
-console.log('Platform:', Platform.OS);
-console.log('All possible URLs:', POSSIBLE_URLS);
+if (__DEV__) {
+  console.log('API Base URL:', BASE_URL);
+  console.log('Platform:', Platform.OS);
+}
 
 export const api = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL: BASE_URL,
   timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
@@ -103,7 +95,7 @@ api.interceptors.response.use(
           throw new Error('No refresh token');
         }
 
-        const response = await axios.post(`${API_BASE_URL}/auth/refresh`, {
+        const response = await axios.post(`${BASE_URL}/auth/refresh`, {
           refreshToken,
         });
 

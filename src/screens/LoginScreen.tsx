@@ -8,13 +8,17 @@ import {
   Alert,
   Animated,
   Easing,
+  Image,
+  StatusBar,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
+import { BlurView } from 'expo-blur';
 import { Ionicons } from '@expo/vector-icons';
 import { TextInput } from '../components/TextInput';
 import { Button } from '../components/Button';
 import { useAuth } from '../hooks/useAuth';
+import { colors, gradients } from '../theme';
 
 const LoginScreen = () => {
   const [email, setEmail] = useState('worker@indra.com');
@@ -103,93 +107,157 @@ const LoginScreen = () => {
   };
 
   return (
-    <LinearGradient
-      colors={['#3b82f6', '#2563eb', '#1d4ed8']}
-      style={styles.gradient}
-    >
-      <SafeAreaView style={styles.container}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={styles.content}
-        >
-          <Animated.View
-            style={[
-              styles.header,
-              {
-                transform: [
-                  { scale: logoScale },
-                  { rotate },
-                ],
-              },
-            ]}
+    <>
+      <StatusBar barStyle="light-content" />
+      <LinearGradient
+        colors={gradients.primary}
+        style={styles.gradient}
+      >
+        {/* Animated Background Orbs */}
+        <Animated.View
+          style={[
+            styles.orb1,
+            {
+              transform: [
+                { scale: pulseAnim },
+                { translateX: pulseAnim.interpolate({
+                  inputRange: [1, 1.1],
+                  outputRange: [0, 20],
+                })},
+              ],
+            },
+          ]}
+        />
+        <Animated.View
+          style={[
+            styles.orb2,
+            {
+              transform: [
+                { scale: pulseAnim },
+                { translateX: pulseAnim.interpolate({
+                  inputRange: [1, 1.1],
+                  outputRange: [0, -20],
+                })},
+              ],
+            },
+          ]}
+        />
+
+        <SafeAreaView style={styles.container}>
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            style={styles.content}
           >
             <Animated.View
               style={[
-                styles.logoContainer,
+                styles.header,
                 {
-                  transform: [{ scale: pulseAnim }],
+                  transform: [
+                    { scale: logoScale },
+                    { rotate },
+                  ],
                 },
               ]}
             >
-              <Ionicons name="flash" size={64} color="#fff" />
+              <Animated.View
+                style={[
+                  styles.logoContainer,
+                  {
+                    transform: [{ scale: pulseAnim }],
+                  },
+                ]}
+              >
+                <Image
+                  source={require('../../assets/power.png')}
+                  style={styles.logo}
+                  resizeMode="contain"
+                />
+              </Animated.View>
+              <Text style={styles.title}>INDRA</Text>
+              <Text style={styles.subtitle}>Power Grid Intelligence</Text>
             </Animated.View>
-            <Text style={styles.title}>INDRA Mobile</Text>
-            <Text style={styles.subtitle}>Field Worker Portal</Text>
-          </Animated.View>
 
-          <Animated.View
-            style={[
-              styles.formContainer,
-              {
-                opacity: fadeAnim,
-                transform: [{ translateY: slideAnim }],
-              },
-            ]}
-          >
-            <View style={styles.form}>
-              <TextInput
-                label="Email"
-                value={email}
-                onChangeText={setEmail}
-                placeholder="worker@example.com"
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoComplete="email"
-              />
+            <Animated.View
+              style={[
+                styles.formContainer,
+                {
+                  opacity: fadeAnim,
+                  transform: [{ translateY: slideAnim }],
+                },
+              ]}
+            >
+              <BlurView intensity={80} style={styles.blurContainer}>
+                <LinearGradient
+                  colors={gradients.glass}
+                  style={styles.glassGradient}
+                >
+                  <View style={styles.form}>
+                    <TextInput
+                      label="Email"
+                      value={email}
+                      onChangeText={setEmail}
+                      placeholder="worker@example.com"
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                      autoComplete="email"
+                    />
 
-              <TextInput
-                label="Password"
-                value={password}
-                onChangeText={setPassword}
-                placeholder="Enter your password"
-                secureTextEntry
-                autoComplete="password"
-              />
+                    <TextInput
+                      label="Password"
+                      value={password}
+                      onChangeText={setPassword}
+                      placeholder="Enter your password"
+                      secureTextEntry
+                      autoComplete="password"
+                    />
 
-              <Button
-                title="Sign In"
-                onPress={handleLogin}
-                loading={loading}
-                style={styles.button}
-              />
-            </View>
+                    <Button
+                      title="Sign In"
+                      onPress={handleLogin}
+                      loading={loading}
+                      style={styles.button}
+                    />
+                  </View>
 
-            <View style={styles.demoInfo}>
-              <Ionicons name="information-circle" size={16} color="#94a3b8" />
-              <Text style={styles.footer}>
-                Demo credentials pre-filled
-              </Text>
-            </View>
-          </Animated.View>
-        </KeyboardAvoidingView>
-      </SafeAreaView>
-    </LinearGradient>
+                  <View style={styles.demoInfo}>
+                    <Ionicons name="information-circle" size={16} color={colors.primary[700]} />
+                    <Text style={styles.footer}>
+                      Demo credentials pre-filled
+                    </Text>
+                  </View>
+                </LinearGradient>
+              </BlurView>
+            </Animated.View>
+          </KeyboardAvoidingView>
+        </SafeAreaView>
+      </LinearGradient>
+    </>
   );
 };
 
 const styles = StyleSheet.create({
   gradient: {
     flex: 1,
+  },
+  orb1: {
+    position: 'absolute',
+    top: -100,
+    right: -100,
+    width: 300,
+    height: 300,
+    borderRadius: 150,
+    backgroundColor: colors.primary[300],
+    opacity: 0.3,
+  },
+  orb2: {
+    position: 'absolute',
+    bottom: -150,
+    left: -100,
+    width: 400,
+    height: 400,
+    borderRadius: 200,
+    backgroundColor: colors.primary[700],
+    opacity: 0.2,
   },
   container: {
     flex: 1,
@@ -204,63 +272,90 @@ const styles = StyleSheet.create({
     marginBottom: 48,
   },
   logoContainer: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    backgroundColor: 'rgba(255, 255, 255, 0.25)',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.3,
-    shadowRadius: 16,
-    elevation: 8,
+    borderWidth: 3,
+    borderColor: 'rgba(255, 255, 255, 0.4)',
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 12 },
+        shadowOpacity: 0.3,
+        shadowRadius: 20,
+      },
+      android: {
+        elevation: 12,
+      },
+    }),
+  },
+  logo: {
+    width: 100,
+    height: 100,
   },
   title: {
-    fontSize: 36,
+    fontSize: 48,
     fontWeight: '900',
     color: '#fff',
     marginBottom: 8,
-    letterSpacing: 1,
+    letterSpacing: 2,
     textShadowColor: 'rgba(0, 0, 0, 0.3)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 4,
+    textShadowOffset: { width: 0, height: 3 },
+    textShadowRadius: 6,
   },
   subtitle: {
     fontSize: 16,
-    color: 'rgba(255, 255, 255, 0.9)',
-    fontWeight: '500',
+    color: 'rgba(255, 255, 255, 0.95)',
+    fontWeight: '600',
+    letterSpacing: 1,
   },
   formContainer: {
-    backgroundColor: '#fff',
-    borderRadius: 24,
-    padding: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.15,
-    shadowRadius: 16,
-    elevation: 8,
+    borderRadius: 28,
+    overflow: 'hidden',
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 12 },
+        shadowOpacity: 0.2,
+        shadowRadius: 24,
+      },
+      android: {
+        elevation: 8,
+      },
+    }),
+  },
+  blurContainer: {
+    borderRadius: 28,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
+  },
+  glassGradient: {
+    padding: 28,
   },
   form: {
-    marginBottom: 16,
+    marginBottom: 20,
   },
   button: {
-    marginTop: 8,
+    marginTop: 12,
   },
   demoInfo: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    paddingTop: 16,
+    gap: 8,
+    paddingTop: 20,
     borderTopWidth: 1,
-    borderTopColor: '#e2e8f0',
+    borderTopColor: 'rgba(0, 0, 0, 0.08)',
   },
   footer: {
-    fontSize: 12,
-    color: '#94a3b8',
-    fontWeight: '500',
+    fontSize: 13,
+    color: colors.primary[800],
+    fontWeight: '600',
   },
 });
 

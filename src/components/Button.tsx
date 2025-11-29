@@ -7,7 +7,9 @@ import {
   ViewStyle,
   TextStyle,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { haptic } from '../libs/haptics';
+import { colors, gradients } from '../theme';
 
 interface ButtonProps {
   title: string;
@@ -50,58 +52,88 @@ export const Button: React.FC<ButtonProps> = ({
     onPress();
   };
 
+  const getGradientColors = () => {
+    switch (variant) {
+      case 'primary':
+        return gradients.primary;
+      case 'success':
+        return [colors.success, '#059669'];
+      case 'danger':
+        return [colors.error, '#dc2626'];
+      case 'secondary':
+        return gradients.brown;
+      default:
+        return gradients.primary;
+    }
+  };
+
+  if (disabled) {
+    return (
+      <TouchableOpacity
+        style={[buttonStyles, { backgroundColor: colors.neutral[300] }]}
+        onPress={handlePress}
+        disabled={true}
+        activeOpacity={0.7}
+      >
+        <Text style={textStyles}>{title}</Text>
+      </TouchableOpacity>
+    );
+  }
+
   return (
     <TouchableOpacity
-      style={buttonStyles}
+      style={[styles.button, styles[`button_${size}`], style]}
       onPress={handlePress}
       disabled={disabled || loading}
-      activeOpacity={0.7}
+      activeOpacity={0.8}
     >
-      {loading ? (
-        <ActivityIndicator color="#fff" />
-      ) : (
-        <Text style={textStyles}>{title}</Text>
-      )}
+      <LinearGradient
+        colors={getGradientColors()}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[styles.gradient, styles[`button_${size}`]]}
+      >
+        {loading ? (
+          <ActivityIndicator color="#fff" />
+        ) : (
+          <Text style={textStyles}>{title}</Text>
+        )}
+      </LinearGradient>
     </TouchableOpacity>
   );
 };
 
 const styles = StyleSheet.create({
   button: {
-    borderRadius: 8,
+    borderRadius: 14,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 0,
+  },
+  gradient: {
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  button_primary: {
-    backgroundColor: '#1e40af',
-  },
-  button_secondary: {
-    backgroundColor: '#64748b',
-  },
-  button_danger: {
-    backgroundColor: '#ef4444',
-  },
-  button_success: {
-    backgroundColor: '#10b981',
-  },
-  button_disabled: {
-    backgroundColor: '#cbd5e1',
+    borderRadius: 14,
   },
   button_small: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
   },
   button_medium: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
   },
   button_large: {
-    paddingHorizontal: 24,
-    paddingVertical: 16,
+    paddingHorizontal: 28,
+    paddingVertical: 18,
   },
   text: {
     color: '#fff',
-    fontWeight: '600',
+    fontWeight: '700',
+    letterSpacing: 0.5,
   },
   text_small: {
     fontSize: 14,
@@ -113,6 +145,6 @@ const styles = StyleSheet.create({
     fontSize: 18,
   },
   text_disabled: {
-    color: '#94a3b8',
+    color: colors.neutral[500],
   },
 });

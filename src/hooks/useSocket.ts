@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
 import * as SecureStore from 'expo-secure-store';
-import Constants from 'expo-constants';
 import { useStore } from '../store/useStore';
+import { WEBSOCKET_URL } from '../config/env';
 
-const WEBSOCKET_URL = Constants.expoConfig?.extra?.wsUrl || 'ws://192.168.1.15:3000';
-
-console.log('WebSocket URL:', WEBSOCKET_URL);
+if (__DEV__) {
+  console.log('WebSocket URL:', WEBSOCKET_URL);
+}
 
 export const useSocket = () => {
   const socketRef = useRef<Socket | null>(null);

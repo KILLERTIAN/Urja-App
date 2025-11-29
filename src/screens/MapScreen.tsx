@@ -13,25 +13,18 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import MapView, { Marker, UrlTile, PROVIDER_DEFAULT, Polyline, Circle } from 'react-native-maps';
 import { useNavigation } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { BlurView } from 'expo-blur';
 import { Ionicons } from '@expo/vector-icons';
-// Conditional BlurView import with fallback
-let BlurView: any;
-try {
-  BlurView = require('expo-blur').BlurView;
-} catch (error) {
-  // Fallback component if BlurView is not available
-  BlurView = ({ children, style }: any) => <View style={[style, { backgroundColor: 'rgba(255, 255, 255, 0.9)' }]}>{children}</View>;
-}
 import { useStore } from '../store/useStore';
 import { Card } from '../components/Card';
 import { Button } from '../components/Button';
 import { MapPin } from '../components/MapPin';
 import LocationService from '../services/LocationService';
 import { haptic } from '../libs/haptics';
+import { colors, gradients } from '../theme';
+import { OSM_TILE_URL } from '../config/env';
 
 const { width, height } = Dimensions.get('window');
-
-const OSM_TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
 
 const MapScreen = () => {
   const navigation = useNavigation();
@@ -310,6 +303,52 @@ const MapScreen = () => {
     }
   };
 
+  const handleZoomIn = async () => {
+    haptic.buttonPress();
+    if (mapRef.current) {
+      try {
+        const camera = await mapRef.current.getCamera();
+        const currentRegion = {
+          latitude: camera.center.latitude,
+          longitude: camera.center.longitude,
+          latitudeDelta: (camera.altitude || 10000) / 111000 / 2,
+          longitudeDelta: (camera.altitude || 10000) / 111000 / 2,
+        };
+        
+        mapRef.current.animateToRegion({
+          ...currentRegion,
+          latitudeDelta: currentRegion.latitudeDelta / 2,
+          longitudeDelta: currentRegion.longitudeDelta / 2,
+        }, 300);
+      } catch (error) {
+        console.log('Zoom in error:', error);
+      }
+    }
+  };
+
+  const handleZoomOut = async () => {
+    haptic.buttonPress();
+    if (mapRef.current) {
+      try {
+        const camera = await mapRef.current.getCamera();
+        const currentRegion = {
+          latitude: camera.center.latitude,
+          longitude: camera.center.longitude,
+          latitudeDelta: (camera.altitude || 10000) / 111000 / 2,
+          longitudeDelta: (camera.altitude || 10000) / 111000 / 2,
+        };
+        
+        mapRef.current.animateToRegion({
+          ...currentRegion,
+          latitudeDelta: currentRegion.latitudeDelta * 2,
+          longitudeDelta: currentRegion.longitudeDelta * 2,
+        }, 300);
+      } catch (error) {
+        console.log('Zoom out error:', error);
+      }
+    }
+  };
+
   const getTaskStats = () => {
     const total = tasks.length;
     const completed = tasks.filter(t => t.status === 'completed').length;
@@ -342,7 +381,7 @@ const MapScreen = () => {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#3b82f6" />
+      <StatusBar barStyle="light-content" backgroundColor={colors.primary[500]} />
       
       {/* Enhanced Map */}
       <MapView
@@ -379,8 +418,8 @@ const MapScreen = () => {
               longitude: userLocation.longitude,
             }}
             radius={100}
-            fillColor="rgba(59, 130, 246, 0.2)"
-            strokeColor="rgba(59, 130, 246, 0.8)"
+            fillColor="rgba(245, 158, 11, 0.2)"
+            strokeColor="rgba(245, 158, 11, 0.8)"
             strokeWidth={2}
           />
         )}
@@ -397,7 +436,7 @@ const MapScreen = () => {
          ) && (
           <Polyline
             coordinates={routeCoordinates}
-            strokeColor="#3b82f6"
+            strokeColor={colors.primary[500]}
             strokeWidth={4}
             lineDashPattern={[10, 5]}
           />
@@ -428,48 +467,59 @@ const MapScreen = () => {
           ))}
       </MapView>
 
-      {/* Top Stats Bar */}
-      <Animated.View 
-        style={[
-          styles.topBar,
-          {
-            opacity: fadeAnim,
-            transform: [{ translateY: fadeAnim.interpolate({
-              inputRange: [0, 1],
-              outputRange: [-100, 0],
-            })}],
-          }
-        ]}
+      {/* Top Header Bar */}
+      <LinearGradient
+        colors={gradients.primary}
+        style={styles.headerGradient}
       >
-        <BlurView intensity={80} style={styles.blurContainer}>
-          <LinearGradient
-            colors={['rgba(59, 130, 246, 0.9)', 'rgba(37, 99, 235, 0.9)']}
-            style={styles.statsGradient}
-          >
-            <View style={styles.statsContainer}>
-              <View style={styles.statItem}>
+        <SafeAreaView edges={['top']}>
+          <View style={styles.header}>
+            <View>
+              <Text style={styles.greeting}>Task Locations</Text>
+              <Text style={styles.title}>Map View</Text>
+            </View>
+          </View>
+          
+          <View style={styles.statsContainer}>
+            <BlurView intensity={40} style={styles.statCard}>
+              <LinearGradient
+                colors={['rgba(255, 255, 255, 0.3)', 'rgba(255, 255, 255, 0.15)']}
+                style={styles.statGradient}
+              >
                 <Text style={styles.statNumber}>{stats.total}</Text>
                 <Text style={styles.statLabel}>Total</Text>
-              </View>
-              <View style={styles.statDivider} />
-              <View style={styles.statItem}>
+              </LinearGradient>
+            </BlurView>
+            <BlurView intensity={40} style={styles.statCard}>
+              <LinearGradient
+                colors={['rgba(255, 255, 255, 0.3)', 'rgba(255, 255, 255, 0.15)']}
+                style={styles.statGradient}
+              >
                 <Text style={styles.statNumber}>{stats.urgent}</Text>
                 <Text style={styles.statLabel}>Urgent</Text>
-              </View>
-              <View style={styles.statDivider} />
-              <View style={styles.statItem}>
+              </LinearGradient>
+            </BlurView>
+            <BlurView intensity={40} style={styles.statCard}>
+              <LinearGradient
+                colors={['rgba(255, 255, 255, 0.3)', 'rgba(255, 255, 255, 0.15)']}
+                style={styles.statGradient}
+              >
                 <Text style={styles.statNumber}>{stats.inProgress}</Text>
                 <Text style={styles.statLabel}>Active</Text>
-              </View>
-              <View style={styles.statDivider} />
-              <View style={styles.statItem}>
+              </LinearGradient>
+            </BlurView>
+            <BlurView intensity={40} style={styles.statCard}>
+              <LinearGradient
+                colors={['rgba(255, 255, 255, 0.3)', 'rgba(255, 255, 255, 0.15)']}
+                style={styles.statGradient}
+              >
                 <Text style={styles.statNumber}>{stats.completed}</Text>
                 <Text style={styles.statLabel}>Done</Text>
-              </View>
-            </View>
-          </LinearGradient>
-        </BlurView>
-      </Animated.View>
+              </LinearGradient>
+            </BlurView>
+          </View>
+        </SafeAreaView>
+      </LinearGradient>
 
       {/* Floating Action Buttons */}
       <Animated.View 
@@ -484,7 +534,7 @@ const MapScreen = () => {
         {/* My Location FAB */}
         <TouchableOpacity style={styles.fab} onPress={handleMyLocation}>
           <LinearGradient
-            colors={['#3b82f6', '#2563eb']}
+            colors={gradients.primary}
             style={styles.fabGradient}
           >
             <Ionicons name="locate" size={24} color="#fff" />
@@ -494,7 +544,7 @@ const MapScreen = () => {
         {/* Map Type FAB */}
         <TouchableOpacity style={styles.fab} onPress={handleMapTypeToggle}>
           <LinearGradient
-            colors={['#10b981', '#059669']}
+            colors={gradients.brown}
             style={styles.fabGradient}
           >
             <Ionicons name="layers" size={24} color="#fff" />
@@ -505,13 +555,33 @@ const MapScreen = () => {
         {nearestTask && (
           <TouchableOpacity style={styles.fab} onPress={handleNearestTask}>
             <LinearGradient
-              colors={['#f59e0b', '#d97706']}
+              colors={[colors.warning, colors.primary[600]]}
               style={styles.fabGradient}
             >
               <Ionicons name="navigate" size={24} color="#fff" />
             </LinearGradient>
           </TouchableOpacity>
         )}
+
+        {/* Zoom In FAB */}
+        <TouchableOpacity style={styles.fab} onPress={handleZoomIn}>
+          <LinearGradient
+            colors={['rgba(255, 255, 255, 0.95)', 'rgba(255, 255, 255, 0.85)']}
+            style={styles.fabGradient}
+          >
+            <Ionicons name="add" size={24} color={colors.primary[700]} />
+          </LinearGradient>
+        </TouchableOpacity>
+
+        {/* Zoom Out FAB */}
+        <TouchableOpacity style={styles.fab} onPress={handleZoomOut}>
+          <LinearGradient
+            colors={['rgba(255, 255, 255, 0.95)', 'rgba(255, 255, 255, 0.85)']}
+            style={styles.fabGradient}
+          >
+            <Ionicons name="remove" size={24} color={colors.primary[700]} />
+          </LinearGradient>
+        </TouchableOpacity>
       </Animated.View>
 
       {/* Enhanced Bottom Sheet */}
@@ -646,54 +716,74 @@ const MapScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#000',
+    backgroundColor: colors.background,
   },
   map: {
     flex: 1,
   },
   
-  // Top Stats Bar
-  topBar: {
+  // Header
+  headerGradient: {
+    paddingBottom: 16,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    elevation: 0,
     position: 'absolute',
-    top: Platform.OS === 'ios' ? 50 : 30,
-    left: 16,
-    right: 16,
+    top: 0,
+    left: 0,
+    right: 0,
     zIndex: 1000,
   },
-  blurContainer: {
-    borderRadius: 20,
-    overflow: 'hidden',
-  },
-  statsGradient: {
-    paddingVertical: 16,
+  header: {
     paddingHorizontal: 20,
+    paddingTop: 8,
+    marginBottom: 12,
   },
-  statsContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  greeting: {
+    fontSize: 12,
+    color: 'rgba(255, 255, 255, 0.8)',
+    fontWeight: '600',
+    marginBottom: 2,
+    letterSpacing: 0.5,
   },
-  statItem: {
-    alignItems: 'center',
-    flex: 1,
-  },
-  statNumber: {
+  title: {
     fontSize: 24,
     fontWeight: '900',
     color: '#fff',
-    marginBottom: 4,
+    letterSpacing: -0.5,
+  },
+  statsContainer: {
+    flexDirection: 'row',
+    paddingHorizontal: 20,
+    gap: 6,
+  },
+  statCard: {
+    flex: 1,
+    borderRadius: 12,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
+  },
+  statGradient: {
+    padding: 8,
+    alignItems: 'center',
+  },
+  statNumber: {
+    fontSize: 20,
+    fontWeight: '900',
+    color: '#fff',
+    marginBottom: 2,
   },
   statLabel: {
-    fontSize: 11,
-    color: 'rgba(255, 255, 255, 0.9)',
-    fontWeight: '600',
+    fontSize: 9,
+    color: 'rgba(255, 255, 255, 0.95)',
+    fontWeight: '700',
     letterSpacing: 0.5,
-  },
-  statDivider: {
-    width: 1,
-    height: 30,
-    backgroundColor: 'rgba(255, 255, 255, 0.3)',
-    marginHorizontal: 8,
+    textTransform: 'uppercase',
   },
 
   // Floating Action Buttons
@@ -712,7 +802,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
-    elevation: 8,
+    elevation: 0,
   },
   fabGradient: {
     width: 56,
@@ -873,7 +963,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
-    elevation: 3,
+    elevation: 0,
   },
   actionGradient: {
     flex: 1,

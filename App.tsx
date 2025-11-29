@@ -8,7 +8,6 @@ import AppNavigator from './src/navigation/AppNavigator';
 import { useStore } from './src/store/useStore';
 import NotificationService from './src/services/NotificationService';
 import ErrorBoundary from './src/components/ErrorBoundary';
-import { DebugButton } from './src/components/debug/DebugButton';
 import { useLogger } from './src/hooks/useLogger';
 import { performanceMonitor } from './src/libs/performance';
 
@@ -54,8 +53,7 @@ export default function App() {
         <SafeAreaProvider>
           <QueryClientProvider client={queryClient}>
             <AppNavigator />
-            <StatusBar style="auto" />
-            <DebugButton />
+            <StatusBar style="light" />
           </QueryClientProvider>
         </SafeAreaProvider>
       </GestureHandlerRootView>

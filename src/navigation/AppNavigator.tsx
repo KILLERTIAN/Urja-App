@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Animated, Platform } from 'react-native';
+import { Animated, Platform, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../hooks/useAuth';
 import { useSocket } from '../hooks/useSocket';
@@ -74,28 +74,37 @@ const MainTabs = () => {
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#3b82f6',
-        tabBarInactiveTintColor: '#94a3b8',
+        tabBarActiveTintColor: '#f59e0b',
+        tabBarInactiveTintColor: '#a8a29e',
         tabBarStyle: {
-          backgroundColor: '#ffffff',
+          position: 'absolute',
+          backgroundColor: 'rgba(255, 255, 255, 0.9)',
           borderTopWidth: 0,
-          elevation: 8,
+          elevation: 0,
           shadowColor: '#000',
-          shadowOffset: { width: 0, height: -2 },
-          shadowOpacity: 0.1,
-          shadowRadius: 8,
-          height: Platform.OS === 'ios' ? 88 : 64,
-          paddingBottom: Platform.OS === 'ios' ? 24 : 8,
-          paddingTop: 8,
+          shadowOffset: { width: 0, height: -4 },
+          shadowOpacity: 0.15,
+          shadowRadius: 16,
+          height: Platform.OS === 'ios' ? 88 : 80,
+          paddingBottom: Platform.OS === 'ios' ? 28 : 20,
+          paddingTop: 12,
+          borderTopLeftRadius: 24,
+          borderTopRightRadius: 24,
+          marginHorizontal: 0,
+          overflow: 'hidden',
         },
         tabBarLabelStyle: {
-          fontSize: 12,
-          fontWeight: '600',
+          fontSize: 11,
+          fontWeight: '700',
           marginTop: 4,
+          letterSpacing: 0.5,
         },
         tabBarItemStyle: {
           paddingVertical: 4,
         },
+        tabBarBackground: () => (
+          <View style={{ flex: 1, backgroundColor: 'rgba(255, 255, 255, 0.9)' }} />
+        ),
       }}
     >
       <Tab.Screen
@@ -188,13 +197,15 @@ const AppNavigator = () => {
                 presentation: 'modal',
                 animation: 'slide_from_bottom',
                 headerStyle: {
-                  backgroundColor: '#3b82f6',
+                  backgroundColor: '#f59e0b',
                 },
                 headerTintColor: '#fff',
                 headerTitleStyle: {
-                  fontWeight: '700',
+                  fontWeight: '800',
                   fontSize: 18,
+                  letterSpacing: 0.3,
                 },
+                headerShadowVisible: false,
               }}
             />
           </>
