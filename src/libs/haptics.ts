@@ -126,6 +126,28 @@ class HapticService {
 
 export const hapticService = HapticService.getInstance();
 
+// Simple trigger function for easy use
+export const triggerHaptic = (type: 'light' | 'medium' | 'heavy' | 'success' | 'warning' | 'error' | 'selection') => {
+  switch (type) {
+    case 'light':
+      return hapticService.impact(HapticType.LIGHT);
+    case 'medium':
+      return hapticService.impact(HapticType.MEDIUM);
+    case 'heavy':
+      return hapticService.impact(HapticType.HEAVY);
+    case 'success':
+      return hapticService.notification(HapticType.SUCCESS);
+    case 'warning':
+      return hapticService.notification(HapticType.WARNING);
+    case 'error':
+      return hapticService.notification(HapticType.ERROR);
+    case 'selection':
+      return hapticService.selection();
+    default:
+      return hapticService.impact(HapticType.LIGHT);
+  }
+};
+
 // Convenience functions for direct use
 export const haptic = {
   light: () => hapticService.impact(HapticType.LIGHT),

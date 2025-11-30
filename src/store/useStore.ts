@@ -52,6 +52,7 @@ interface AppState {
   tasks: Task[];
   setTasks: (tasks: Task[]) => void;
   updateTask: (taskId: string, updates: Partial<Task>) => void;
+  deleteTask: (taskId: string) => void;
 
   // Offline queue
   queuedReports: QueuedReport[];
@@ -83,8 +84,12 @@ export const useStore = create<AppState>((set) => ({
   updateTask: (taskId, updates) =>
     set((state) => ({
       tasks: state.tasks.map((task) =>
-        task.id === taskId ? { ...task, ...updates } : task
+        task.id === taskId ? { ...task, ...updates} : task
       ),
+    })),
+  deleteTask: (taskId) =>
+    set((state) => ({
+      tasks: state.tasks.filter((task) => task.id !== taskId),
     })),
 
   // Offline queue
