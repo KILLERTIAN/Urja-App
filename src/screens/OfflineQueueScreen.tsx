@@ -138,8 +138,23 @@ const OfflineQueueScreen = () => {
           style: 'destructive',
           onPress: async () => {
             haptic.buttonPress();
-            // Implement delete functionality
-            console.log('Delete report:', reportId);
+            try {
+              const { deleteQueuedReport } = require('../libs/db');
+              await deleteQueuedReport(reportId);
+              
+              // Update store immediately to reflect UI changes
+              const { useStore } = require('../store/useStore');
+              const store = useStore.getState();
+              store.removeQueuedReport(reportId);
+              
+              haptic.success();
+              Alert.alert('Success', 'Report deleted successfully');
+              await loadQueueStats();
+            } catch (error) {
+              haptic.error();
+              console.error('Failed to delete report:', error);
+              Alert.alert('Error', 'Failed to delete report. Please try again.');
+            }
           },
         },
       ]
@@ -381,6 +396,8 @@ const OfflineQueueScreen = () => {
         renderItem={renderReport}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.list}
+        showsVerticalScrollIndicator={false}
+        contentInsetAdjustmentBehavior="automatic"
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -516,7 +533,7 @@ const styles = StyleSheet.create({
   },
   list: {
     padding: 16,
-    paddingBottom: 100,
+    paddingBottom: Platform.OS === 'ios' ? 120 : 110,
   },
   reportCard: {
     marginBottom: 16,

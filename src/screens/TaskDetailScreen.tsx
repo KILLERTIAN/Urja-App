@@ -160,7 +160,11 @@ const TaskDetailScreen = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView 
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        contentInsetAdjustmentBehavior="automatic"
+      >
         <Card style={styles.section}>
           <Text style={styles.sectionTitle}>Substation Information</Text>
           <Text style={styles.substationName}>{task.substationName}</Text>
@@ -267,6 +271,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 16,
+    paddingBottom: 40,
   },
   section: {
     marginBottom: 16,

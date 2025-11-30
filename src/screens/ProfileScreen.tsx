@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 16,
-    paddingBottom: 120,
+    paddingBottom: Platform.OS === 'ios' ? 120 : 110,
   },
   glassCard: {
     marginBottom: 16,

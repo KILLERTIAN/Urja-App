@@ -103,86 +103,61 @@ const migrateDatabaseSchema = async (
       // Migration from version 1 to 2: Add new columns
       console.log('🔄 Migrating to version 2: Adding new columns...');
       
-      // Check if columns exist before adding
-      const checkColumn = async (tableName: string, columnName: string) => {
-        try {
-          const result = await database.getAllAsync(`PRAGMA table_info(${tableName})`);
-          return result.some((col: any) => col.name === columnName);
-        } catch {
-          return false;
-        }
-      };
-
       // Add new columns to tasks table
-      if (!(await checkColumn('tasks', 'createdAt'))) {
-        try {
-          await database.execAsync('ALTER TABLE tasks ADD COLUMN createdAt TEXT');
-          await database.execAsync('UPDATE tasks SET createdAt = CURRENT_TIMESTAMP WHERE createdAt IS NULL');
-        } catch (error) {
-          console.log('Error adding createdAt:', error);
-        }
+      try {
+        await database.execAsync('ALTER TABLE tasks ADD COLUMN createdAt TEXT DEFAULT CURRENT_TIMESTAMP');
+      } catch (error) {
+        console.log('Column createdAt already exists or error:', error);
       }
       
-      if (!(await checkColumn('tasks', 'updatedAt'))) {
-        try {
-          await database.execAsync('ALTER TABLE tasks ADD COLUMN updatedAt TEXT');
-          await database.execAsync('UPDATE tasks SET updatedAt = CURRENT_TIMESTAMP WHERE updatedAt IS NULL');
-        } catch (error) {
-          console.log('Error adding updatedAt:', error);
-        }
+      try {
+        await database.execAsync('ALTER TABLE tasks ADD COLUMN updatedAt TEXT DEFAULT CURRENT_TIMESTAMP');
+      } catch (error) {
+        console.log('Column updatedAt already exists or error:', error);
       }
 
       // Add new columns to queued_reports table
-      if (!(await checkColumn('queued_reports', 'syncAttempts'))) {
-        try {
-          await database.execAsync('ALTER TABLE queued_reports ADD COLUMN syncAttempts INTEGER DEFAULT 0');
-        } catch (error) {
-          console.log('Error adding syncAttempts:', error);
-        }
+      try {
+        await database.execAsync('ALTER TABLE queued_reports ADD COLUMN syncAttempts INTEGER DEFAULT 0');
+      } catch (error) {
+        console.log('Column syncAttempts already exists or error:', error);
       }
       
-      if (!(await checkColumn('queued_reports', 'lastSyncAttempt'))) {
-        try {
-          await database.execAsync('ALTER TABLE queued_reports ADD COLUMN lastSyncAttempt TEXT');
-        } catch (error) {
-          console.log('Error adding lastSyncAttempt:', error);
-        }
+      try {
+        await database.execAsync('ALTER TABLE queued_reports ADD COLUMN lastSyncAttempt TEXT');
+      } catch (error) {
+        console.log('Column lastSyncAttempt already exists or error:', error);
       }
       
-      if (!(await checkColumn('queued_reports', 'errorMessage'))) {
-        try {
-          await database.execAsync('ALTER TABLE queued_reports ADD COLUMN errorMessage TEXT');
-        } catch (error) {
-          console.log('Error adding errorMessage:', error);
-        }
+      try {
+        await database.execAsync('ALTER TABLE queued_reports ADD COLUMN errorMessage TEXT');
+      } catch (error) {
+        console.log('Column errorMessage already exists or error:', error);
       }
 
       console.log('✅ Migration to version 2 completed');
     }
 
     if (fromVersion < 3) {
-      // Migration from version 2 to 3: Ensure updatedAt column exists
-      console.log('🔄 Migrating to version 3: Ensuring updatedAt column...');
+      // Migration from version 2 to 3: Ensure all columns exist
+      console.log('🔄 Migrating to version 3: Ensuring all columns exist...');
       
-      const checkColumn = async (tableName: string, columnName: string) => {
-        try {
-          const result = await database.getAllAsync(`PRAGMA table_info(${tableName})`);
-          return result.some((col: any) => col.name === columnName);
-        } catch {
-          return false;
+      // Check if columns exist and add if missing
+      try {
+        const tableInfo = await database.getAllAsync('PRAGMA table_info(tasks)');
+        const columns = (tableInfo as any[]).map(col => col.name);
+        
+        if (!columns.includes('createdAt')) {
+          await database.execAsync('ALTER TABLE tasks ADD COLUMN createdAt TEXT DEFAULT CURRENT_TIMESTAMP');
+          console.log('✅ Added createdAt column to tasks table');
         }
-      };
-
-      if (!(await checkColumn('tasks', 'updatedAt'))) {
-        try {
-          await database.execAsync('ALTER TABLE tasks ADD COLUMN updatedAt TEXT');
-          await database.execAsync('UPDATE tasks SET updatedAt = CURRENT_TIMESTAMP WHERE updatedAt IS NULL');
+        
+        if (!columns.includes('updatedAt')) {
+          await database.execAsync('ALTER TABLE tasks ADD COLUMN updatedAt TEXT DEFAULT CURRENT_TIMESTAMP');
           console.log('✅ Added updatedAt column to tasks table');
-        } catch (error) {
-          console.log('Error adding updatedAt:', error);
         }
-      } else {
-        console.log('✅ updatedAt column already exists');
+      } catch (error) {
+        console.error('Error checking/adding task columns:', error);
       }
 
       console.log('✅ Migration to version 3 completed');
@@ -306,49 +281,6 @@ export const loadTasks = async (): Promise<any[]> => {
   } catch (error) {
     console.error('Failed to load tasks:', error);
     return [];
-  }
-};
-
-export const deleteTask = async (taskId: string): Promise<void> => {
-  try {
-    const database = await getDatabase();
-    await database.runAsync('DELETE FROM tasks WHERE id = ?', [taskId]);
-    console.log(`Deleted task ${taskId} from database`);
-  } catch (error) {
-    console.error('Failed to delete task:', error);
-    throw error;
-  }
-};
-
-export const updateTask = async (taskId: string, updates: any): Promise<void> => {
-  try {
-    const database = await getDatabase();
-    const updateFields = [];
-    const values = [];
-    
-    for (const [key, value] of Object.entries(updates)) {
-      if (key === 'checklist') {
-        updateFields.push(`${key} = ?`);
-        values.push(JSON.stringify(value));
-      } else {
-        updateFields.push(`${key} = ?`);
-        values.push(value);
-      }
-    }
-    
-    updateFields.push('updatedAt = ?');
-    values.push(new Date().toISOString());
-    values.push(taskId);
-    
-    await database.runAsync(
-      `UPDATE tasks SET ${updateFields.join(', ')} WHERE id = ?`,
-      values
-    );
-    
-    console.log(`Updated task ${taskId} in database`);
-  } catch (error) {
-    console.error('Failed to update task:', error);
-    throw error;
   }
 };
 
