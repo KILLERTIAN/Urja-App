@@ -353,7 +353,7 @@ const MapScreen = () => {
   const getTaskStats = () => {
     const total = tasks.length;
     const completed = tasks.filter(t => t.status === 'completed').length;
-    const urgent = tasks.filter(t => t.status === 'urgent').length;
+    const urgent = tasks.filter(t => t.priority === 'critical').length;
     const inProgress = tasks.filter(t => t.status === 'in_progress').length;
     
     return { total, completed, urgent, inProgress };
@@ -443,7 +443,7 @@ const MapScreen = () => {
           />
         )}
 
-        {/* Enhanced Task markers */}
+        {/* Enhanced Task markers - All tasks displayed */}
         {tasks
           .filter(task => 
             task.lat && 
@@ -453,19 +453,54 @@ const MapScreen = () => {
             !isNaN(task.lat) &&
             !isNaN(task.lng)
           )
-          .map((task, index) => (
-            <Marker
-              key={task.id}
-              coordinate={{ latitude: task.lat, longitude: task.lng }}
-              onPress={() => handleMarkerPress(task)}
-              anchor={{ x: 0.5, y: 0.5 }}
-            >
-              <MapPin 
-                status={task.status as any}
-                size={task.status === 'urgent' ? 50 : 40}
-              />
-            </Marker>
-          ))}
+          .map((task, index) => {
+            // Enhanced marker sizing based on priority and status
+            let markerSize = 40; // Default size
+            let zIndex = 100; // Default z-index
+            
+            // Size and priority based on task priority
+            switch (task.priority) {
+              case 'critical':
+                markerSize = 60;
+                zIndex = 1000;
+                break;
+              case 'high':
+                markerSize = 50;
+                zIndex = 500;
+                break;
+              case 'medium':
+                markerSize = 45;
+                zIndex = 200;
+                break;
+              case 'low':
+                markerSize = 40;
+                zIndex = 100;
+                break;
+            }
+            
+            // Adjust size based on status
+            if (task.status === 'in_progress') {
+              markerSize += 5; // Make active tasks slightly larger
+              zIndex += 50;
+            }
+            
+            return (
+              <Marker
+                key={task.id}
+                coordinate={{ latitude: task.lat, longitude: task.lng }}
+                onPress={() => handleMarkerPress(task)}
+                anchor={{ x: 0.5, y: 0.5 }}
+                zIndex={zIndex}
+                identifier={task.id}
+              >
+                <MapPin 
+                  status={task.status as any}
+                  size={markerSize}
+                  priority={task.priority}
+                />
+              </Marker>
+            );
+          })}
       </MapView>
 
       {/* Top Header Bar */}

@@ -53,15 +53,9 @@ export const useAuth = () => {
     try {
       const response = await apiLogin({ email, password });
       
-      // Store token
-      if (Platform.OS === 'web') {
-        localStorage.setItem('accessToken', response.accessToken);
-      } else if (SecureStore) {
-        await SecureStore.setItemAsync('accessToken', response.accessToken);
-      }
-      
+      // Store token (already done in auth.ts, but update store)
       setUser(response.user);
-      setAccessToken(response.accessToken);
+      setAccessToken(response.token);
       return { success: true };
     } catch (error: any) {
       console.error('Login failed:', error);

@@ -81,47 +81,20 @@ api.interceptors.response.use(
 
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
-
-      try {
-        let refreshToken = null;
-        if (Platform.OS === 'web') {
-          refreshToken = localStorage.getItem('refreshToken');
-        } else {
-          const SecureStore = require('expo-secure-store');
-          refreshToken = await SecureStore.getItemAsync('refreshToken');
-        }
-        
-        if (!refreshToken) {
-          throw new Error('No refresh token');
-        }
-
-        const response = await axios.post(`${BASE_URL}/auth/refresh`, {
-          refreshToken,
-        });
-
-        const { accessToken } = response.data;
-        
-        if (Platform.OS === 'web') {
-          localStorage.setItem('accessToken', accessToken);
-        } else {
-          const SecureStore = require('expo-secure-store');
-          await SecureStore.setItemAsync('accessToken', accessToken);
-        }
-
-        originalRequest.headers.Authorization = `Bearer ${accessToken}`;
-        return api(originalRequest);
-      } catch (refreshError) {
-        // Refresh failed, logout user
-        if (Platform.OS === 'web') {
-          localStorage.removeItem('accessToken');
-          localStorage.removeItem('refreshToken');
-        } else {
-          const SecureStore = require('expo-secure-store');
-          await SecureStore.deleteItemAsync('accessToken');
-          await SecureStore.deleteItemAsync('refreshToken');
-        }
-        return Promise.reject(refreshError);
+      
+      console.log('Token expired, clearing stored tokens');
+      
+      // Clear stored tokens
+      if (Platform.OS === 'web') {
+        localStorage.removeItem('accessToken');
+        localStorage.removeItem('refreshToken');
+      } else {
+        const SecureStore = require('expo-secure-store');
+        await SecureStore.deleteItemAsync('accessToken');
+        await SecureStore.deleteItemAsync('refreshToken');
       }
+      
+      return Promise.reject(new Error('Session expired. Please login again.'));
     }
 
     return Promise.reject(error);

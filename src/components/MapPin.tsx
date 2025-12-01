@@ -6,9 +6,10 @@ import { Ionicons } from '@expo/vector-icons';
 interface MapPinProps {
   status: 'assigned' | 'in_progress' | 'completed' | 'urgent';
   size?: number;
+  priority?: 'low' | 'medium' | 'high' | 'critical';
 }
 
-export const MapPin: React.FC<MapPinProps> = ({ status, size = 40 }) => {
+export const MapPin: React.FC<MapPinProps> = ({ status, size = 40, priority = 'medium' }) => {
   const scaleAnim = useRef(new Animated.Value(1)).current;
   const pulseAnim = useRef(new Animated.Value(1)).current;
   const rotationAnim = useRef(new Animated.Value(0)).current;
@@ -19,7 +20,7 @@ export const MapPin: React.FC<MapPinProps> = ({ status, size = 40 }) => {
     pulseAnim.stopAnimation();
     rotationAnim.stopAnimation();
 
-    if (status === 'urgent') {
+    if (priority === 'critical' || status === 'urgent') {
       // Intense pulse animation for urgent tasks
       const scaleAnimation = Animated.loop(
         Animated.sequence([
@@ -96,26 +97,45 @@ export const MapPin: React.FC<MapPinProps> = ({ status, size = 40 }) => {
   });
 
   const getGradientColors = () => {
-    switch (status) {
-      case 'urgent':
-        return ['#dc2626', '#991b1b'];
-      case 'in_progress':
-        return ['#f59e0b', '#d97706'];
-      case 'completed':
-        return ['#10b981', '#059669'];
+    // Priority-based colors with status overlay
+    if (status === 'completed') {
+      return ['#10b981', '#059669']; // Green for completed
+    }
+    
+    // Use priority for active tasks
+    switch (priority) {
+      case 'critical':
+        return status === 'in_progress' ? ['#dc2626', '#991b1b'] : ['#ef4444', '#dc2626'];
+      case 'high':
+        return status === 'in_progress' ? ['#f59e0b', '#d97706'] : ['#f97316', '#ea580c'];
+      case 'medium':
+        return status === 'in_progress' ? ['#3b82f6', '#2563eb'] : ['#6366f1', '#4f46e5'];
+      case 'low':
+        return status === 'in_progress' ? ['#10b981', '#059669'] : ['#22c55e', '#16a34a'];
       default:
-        return ['#3b82f6', '#2563eb'];
+        return ['#64748b', '#475569']; // Gray fallback
     }
   };
 
   const getIcon = () => {
-    switch (status) {
-      case 'urgent':
-        return 'alert';
-      case 'in_progress':
-        return 'time';
-      case 'completed':
-        return 'checkmark';
+    if (status === 'completed') {
+      return 'checkmark-circle';
+    }
+    
+    if (status === 'in_progress') {
+      return 'play-circle';
+    }
+    
+    // Icon based on priority for assigned tasks
+    switch (priority) {
+      case 'critical':
+        return 'warning';
+      case 'high':
+        return 'alert-circle';
+      case 'medium':
+        return 'radio-button-on';
+      case 'low':
+        return 'checkmark-circle-outline';
       default:
         return 'location';
     }
@@ -126,8 +146,8 @@ export const MapPin: React.FC<MapPinProps> = ({ status, size = 40 }) => {
 
   return (
     <View style={styles.container}>
-      {/* Pulse Ring for Urgent Tasks */}
-      {status === 'urgent' && (
+      {/* Pulse Ring for Critical/Urgent Tasks */}
+      {(priority === 'critical' || status === 'urgent') && (
         <Animated.View 
           style={[
             styles.pulseRing, 

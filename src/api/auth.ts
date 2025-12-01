@@ -7,14 +7,18 @@ export interface LoginCredentials {
 }
 
 export interface AuthResponse {
+  success: boolean;
+  message: string;
+  token: string;
   user: {
     id: string;
     name: string;
     email: string;
     role: string;
+    phone?: string;
+    employee_id?: string;
+    department?: string;
   };
-  accessToken: string;
-  refreshToken: string;
 }
 
 // Test connection to backend
@@ -43,19 +47,20 @@ export const login = async (credentials: LoginCredentials): Promise<AuthResponse
   
   console.log('Login response:', response.data);
   
-  // Store tokens securely
+  // Store token securely
   try {
     if (Platform.OS === 'web') {
-      localStorage.setItem('accessToken', response.data.accessToken);
-      localStorage.setItem('refreshToken', response.data.refreshToken);
+      localStorage.setItem('accessToken', response.data.token);
+      localStorage.setItem('refreshToken', response.data.token); // Use same token as refresh
     } else {
       const SecureStore = require('expo-secure-store');
-      await SecureStore.setItemAsync('accessToken', response.data.accessToken);
-      await SecureStore.setItemAsync('refreshToken', response.data.refreshToken);
+      await SecureStore.setItemAsync('accessToken', String(response.data.token));
+      await SecureStore.setItemAsync('refreshToken', String(response.data.token)); // Use same token as refresh
     }
     console.log('Tokens stored successfully');
   } catch (error) {
     console.error('Failed to store tokens:', error);
+    throw error; // Re-throw to handle login failure
   }
   
   return response.data;
@@ -92,18 +97,9 @@ export const refreshAccessToken = async (): Promise<string> => {
     throw new Error('No refresh token available');
   }
 
-  const response = await api.post<{ accessToken: string }>('/auth/refresh', {
-    refreshToken,
-  });
-
-  if (Platform.OS === 'web') {
-    localStorage.setItem('accessToken', response.data.accessToken);
-  } else {
-    const SecureStore = require('expo-secure-store');
-    await SecureStore.setItemAsync('accessToken', response.data.accessToken);
-  }
-  
-  return response.data.accessToken;
+  // For PostgreSQL backend, we don't have refresh endpoint yet
+  // Just return the existing token for now
+  return refreshToken;
 };
 
 export const registerPushToken = async (pushToken: string): Promise<void> => {

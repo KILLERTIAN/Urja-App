@@ -275,7 +275,6 @@ const MainTabs = () => {
               name={focused ? "cog" : "cog-outline"}
               color={color}
               focused={focused}
-   
             />
           ),
         }}
