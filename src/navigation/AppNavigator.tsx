@@ -10,7 +10,7 @@ import {
   StyleSheet,
   Dimensions,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
 import { useNavigation } from "@react-navigation/native";
@@ -26,6 +26,7 @@ import DashboardScreen from "../screens/DashboardScreen";
 import MapScreen from "../screens/MapScreen";
 import TaskDetailScreen from "../screens/TaskDetailScreen";
 import OfflineQueueScreen from "../screens/OfflineQueueScreen";
+import SettingsScreen from "../screens/SettingsScreen";
 import ProfileScreen from "../screens/ProfileScreen";
 import CameraScannerScreen from "../screens/CameraScannerScreen";
 import ScanResultScreen from "../screens/ScanResultScreen";
@@ -34,6 +35,7 @@ export type RootStackParamList = {
   Login: undefined;
   Main: undefined;
   TaskDetail: { taskId: string };
+  Profile: undefined;
   CameraScanner: undefined;
   ScanResult: { componentData: any };
 };
@@ -43,7 +45,7 @@ export type MainTabParamList = {
   Map: undefined;
   Scanner: undefined;
   Queue: undefined;
-  Profile: undefined;
+  Settings: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -127,7 +129,11 @@ const CenterCameraButton = ({ onPress }: { onPress: () => void }) => {
           end={{ x: 1, y: 1 }}
         >
           <View style={styles.centerButtonInner}>
-            <Ionicons name="camera" size={28} color="#ffffff" />
+            <MaterialCommunityIcons
+              name="qrcode-scan"
+              size={30}
+              color="white"
+            />{" "}
           </View>
         </LinearGradient>
 
@@ -260,15 +266,16 @@ const MainTabs = () => {
         }}
       />
       <Tab.Screen
-        name="Profile"
-        component={ProfileScreen}
+        name="Settings"
+        component={SettingsScreen}
         options={{
-          tabBarLabel: "Profile",
+          tabBarLabel: "Settings",
           tabBarIcon: ({ color, focused }) => (
             <AnimatedTabIcon
-              name={focused ? "person" : "person-outline"}
+              name={focused ? "cog" : "cog-outline"}
               color={color}
               focused={focused}
+   
             />
           ),
         }}
@@ -331,6 +338,15 @@ const AppNavigator = () => {
                   fontSize: 18,
                 },
                 headerShadowVisible: false,
+              }}
+            />
+            <Stack.Screen
+              name="Profile"
+              component={ProfileScreen}
+              options={{
+                headerShown: false,
+                presentation: "card",
+                animation: "slide_from_right",
               }}
             />
             <Stack.Screen

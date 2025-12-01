@@ -8,6 +8,7 @@ import {
   Dimensions,
   StatusBar,
   Platform,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MapView, { Marker, UrlTile, PROVIDER_DEFAULT, Polyline, Circle } from 'react-native-maps';
@@ -469,7 +470,7 @@ const MapScreen = () => {
 
       {/* Top Header Bar */}
       <LinearGradient
-        colors={gradients.primary}
+        colors={gradients.primary as [string, string, ...string[]]}
         style={styles.headerGradient}
       >
         <SafeAreaView edges={['top']}>
@@ -478,12 +479,25 @@ const MapScreen = () => {
               <Text style={styles.greeting}>Task Locations</Text>
               <Text style={styles.title}>Map View</Text>
             </View>
+            <TouchableOpacity
+              style={styles.profileButton}
+              onPress={() => {
+                haptic.buttonPress();
+                (navigation as any).navigate('Profile');
+              }}
+              activeOpacity={0.7}
+            >
+              <Image 
+                source={require('../../assets/avatar.png')} 
+                style={styles.profileAvatar}
+              />
+            </TouchableOpacity>
           </View>
           
           <View style={styles.statsContainer}>
             <BlurView intensity={40} style={styles.statCard}>
               <LinearGradient
-                colors={['rgba(255, 255, 255, 0.3)', 'rgba(255, 255, 255, 0.15)']}
+                colors={['rgba(255, 255, 255, 0.3)', 'rgba(255, 255, 255, 0.15)'] as [string, string, ...string[]]}
                 style={styles.statGradient}
               >
                 <Text style={styles.statNumber}>{stats.total}</Text>
@@ -492,7 +506,7 @@ const MapScreen = () => {
             </BlurView>
             <BlurView intensity={40} style={styles.statCard}>
               <LinearGradient
-                colors={['rgba(255, 255, 255, 0.3)', 'rgba(255, 255, 255, 0.15)']}
+                colors={['rgba(255, 255, 255, 0.3)', 'rgba(255, 255, 255, 0.15)'] as [string, string, ...string[]]}
                 style={styles.statGradient}
               >
                 <Text style={styles.statNumber}>{stats.urgent}</Text>
@@ -501,7 +515,7 @@ const MapScreen = () => {
             </BlurView>
             <BlurView intensity={40} style={styles.statCard}>
               <LinearGradient
-                colors={['rgba(255, 255, 255, 0.3)', 'rgba(255, 255, 255, 0.15)']}
+                colors={['rgba(255, 255, 255, 0.3)', 'rgba(255, 255, 255, 0.15)'] as [string, string, ...string[]]}
                 style={styles.statGradient}
               >
                 <Text style={styles.statNumber}>{stats.inProgress}</Text>
@@ -510,7 +524,7 @@ const MapScreen = () => {
             </BlurView>
             <BlurView intensity={40} style={styles.statCard}>
               <LinearGradient
-                colors={['rgba(255, 255, 255, 0.3)', 'rgba(255, 255, 255, 0.15)']}
+                colors={['rgba(255, 255, 255, 0.3)', 'rgba(255, 255, 255, 0.15)'] as [string, string, ...string[]]}
                 style={styles.statGradient}
               >
                 <Text style={styles.statNumber}>{stats.completed}</Text>
@@ -534,7 +548,7 @@ const MapScreen = () => {
         {/* My Location FAB */}
         <TouchableOpacity style={styles.fab} onPress={handleMyLocation}>
           <LinearGradient
-            colors={gradients.primary}
+            colors={gradients.primary as [string, string, ...string[]]}
             style={styles.fabGradient}
           >
             <Ionicons name="locate" size={24} color="#fff" />
@@ -544,7 +558,7 @@ const MapScreen = () => {
         {/* Map Type FAB */}
         <TouchableOpacity style={styles.fab} onPress={handleMapTypeToggle}>
           <LinearGradient
-            colors={gradients.brown}
+            colors={gradients.brown as [string, string, ...string[]]}
             style={styles.fabGradient}
           >
             <Ionicons name="layers" size={24} color="#fff" />
@@ -737,11 +751,30 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     zIndex: 1000,
+    overflow: 'visible',
   },
   header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     paddingHorizontal: 20,
     paddingTop: 8,
     marginBottom: 12,
+  },
+  profileButton: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 0,
+    marginTop: 4,
+  },
+  profileAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 2,
+    borderColor: 'rgba(255, 255, 255, 0.4)',
   },
   greeting: {
     fontSize: 12,

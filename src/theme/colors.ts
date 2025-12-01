@@ -70,10 +70,10 @@ export const colors = {
 };
 
 export const gradients = {
-  primary: ['#fbbf24', '#f59e0b', '#d97706'],
-  secondary: ['#78350f', '#92400e', '#451a03'],
-  amber: ['#fef3c7', '#fde68a', '#fcd34d'],
-  brown: ['#d2bab0', '#a18072', '#846358'],
-  dark: ['#292524', '#1c1917', '#0c0a09'],
-  glass: ['rgba(255, 255, 255, 0.9)', 'rgba(255, 255, 255, 0.6)'],
+  primary: ['#fbbf24', '#f59e0b', '#d97706'] as [string, string, ...string[]],
+  secondary: ['#78350f', '#92400e', '#451a03'] as [string, string, ...string[]],
+  amber: ['#fef3c7', '#fde68a', '#fcd34d'] as [string, string, ...string[]],
+  brown: ['#d2bab0', '#a18072', '#846358'] as [string, string, ...string[]],
+  dark: ['#292524', '#1c1917', '#0c0a09'] as [string, string, ...string[]],
+  glass: ['rgba(255, 255, 255, 0.9)', 'rgba(255, 255, 255, 0.6)'] as [string, string, ...string[]],
 };
