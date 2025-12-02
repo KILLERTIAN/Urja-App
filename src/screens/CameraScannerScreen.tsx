@@ -134,14 +134,11 @@ const CameraScannerScreen = () => {
       }),
     ]).start();
 
-    // Simulate processing time
+    // Navigate to equipment detail screen with QR code
     setTimeout(() => {
-      // Generate mock EHV component data
-      const mockComponentData = generateMockComponentData(data);
-      
-      // Navigate to scan result with animation
-      (navigation as any).navigate('ScanResult', { 
-        componentData: mockComponentData 
+      // Navigate to equipment detail screen
+      (navigation as any).navigate('EquipmentDetail', { 
+        qrCode: data 
       });
       
       // Reset state for next scan

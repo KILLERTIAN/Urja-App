@@ -939,6 +939,372 @@ app.post('/api/logs', (req, res) => {
   res.json({ success: true });
 });
 
+// ============= QR CODE EQUIPMENT TRACKING ENDPOINTS =============
+
+// Scan QR code and get equipment details
+app.get('/api/equipment/scan/:qrCode', authMiddleware, async (req, res) => {
+  try {
+    const { qrCode } = req.params;
+    console.log(`📱 QR Code scanned: ${qrCode} by ${req.user.email}`);
+
+    // Get equipment details
+    const equipmentQuery = await pool.query(
+      'SELECT * FROM equipment WHERE qr_code = $1',
+      [qrCode]
+    );
+
+    if (equipmentQuery.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Equipment not found. QR code may be invalid.'
+      });
+    }
+
+    const equipment = equipmentQuery.rows[0];
+
+    // Get latest readings (last 10)
+    const readingsQuery = await pool.query(
+      `SELECT * FROM equipment_readings 
+       WHERE equipment_id = $1 
+       ORDER BY recorded_at DESC 
+       LIMIT 10`,
+      [equipment.equipment_id]
+    );
+
+    // Get repair history
+    const repairsQuery = await pool.query(
+      `SELECT * FROM equipment_repairs 
+       WHERE equipment_id = $1 
+       ORDER BY reported_at DESC`,
+      [equipment.equipment_id]
+    );
+
+    // Get inspection history
+    const inspectionsQuery = await pool.query(
+      `SELECT * FROM equipment_inspections 
+       WHERE equipment_id = $1 
+       ORDER BY inspection_date DESC 
+       LIMIT 5`,
+      [equipment.equipment_id]
+    );
+
+    // Get statistics
+    const statsQuery = await pool.query(
+      `SELECT 
+         COUNT(CASE WHEN status = 'completed' THEN 1 END) as total_repairs,
+         COUNT(CASE WHEN status = 'pending' THEN 1 END) as pending_repairs,
+         SUM(cost) as total_repair_cost,
+         SUM(downtime_hours) as total_downtime
+       FROM equipment_repairs 
+       WHERE equipment_id = $1`,
+      [equipment.equipment_id]
+    );
+
+    const stats = statsQuery.rows[0];
+
+    res.json({
+      success: true,
+      equipment: {
+        ...equipment,
+        specifications: equipment.specifications || {},
+      },
+      readings: readingsQuery.rows,
+      repairs: repairsQuery.rows,
+      inspections: inspectionsQuery.rows,
+      statistics: {
+        totalRepairs: parseInt(stats.total_repairs) || 0,
+        pendingRepairs: parseInt(stats.pending_repairs) || 0,
+        totalRepairCost: parseFloat(stats.total_repair_cost) || 0,
+        totalDowntimeHours: parseFloat(stats.total_downtime) || 0,
+        healthScore: equipment.health_score || 100,
+        operationalStatus: equipment.operational_status,
+        lastInspection: equipment.last_inspection_date,
+        nextInspection: equipment.next_inspection_date,
+      }
+    });
+
+    console.log(`✅ Equipment data retrieved: ${equipment.equipment_name}`);
+  } catch (error) {
+    console.error('QR scan error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to retrieve equipment data',
+      error: error.message
+    });
+  }
+});
+
+// Get all equipment list
+app.get('/api/equipment/list', authMiddleware, async (req, res) => {
+  try {
+    const { type, status } = req.query;
+    
+    let query = 'SELECT * FROM equipment WHERE 1=1';
+    const params = [];
+    let paramIndex = 1;
+
+    if (type) {
+      query += ` AND equipment_type = $${paramIndex}`;
+      params.push(type);
+      paramIndex++;
+    }
+
+    if (status) {
+      query += ` AND operational_status = $${paramIndex}`;
+      params.push(status);
+      paramIndex++;
+    }
+
+    query += ' ORDER BY equipment_name ASC';
+
+    const result = await pool.query(query, params);
+
+    res.json({
+      success: true,
+      count: result.rows.length,
+      equipment: result.rows
+    });
+  } catch (error) {
+    console.error('Get equipment list error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch equipment list',
+      error: error.message
+    });
+  }
+});
+
+// Add new reading for equipment
+app.post('/api/equipment/:equipmentId/reading', authMiddleware, async (req, res) => {
+  try {
+    const { equipmentId } = req.params;
+    const { readingType, readingValue, unit, notes } = req.body;
+
+    if (!readingType || readingValue === undefined) {
+      return res.status(400).json({
+        success: false,
+        message: 'Reading type and value are required'
+      });
+    }
+
+    // Determine status based on reading value and type
+    let status = 'normal';
+    if (readingType === 'Temperature' && readingValue > 50) status = 'warning';
+    if (readingType === 'Temperature' && readingValue > 60) status = 'critical';
+    if (readingType === 'Oil Level' && readingValue < 70) status = 'warning';
+    if (readingType === 'Load' && readingValue > 90) status = 'warning';
+
+    const result = await pool.query(
+      `INSERT INTO equipment_readings 
+       (equipment_id, reading_type, reading_value, unit, status, recorded_by, notes, alert_triggered)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       RETURNING *`,
+      [equipmentId, readingType, readingValue, unit, status, req.user.userId, notes, status === 'critical']
+    );
+
+    // Update equipment temperature and other fields if applicable
+    if (readingType === 'Temperature') {
+      await pool.query(
+        'UPDATE equipment SET temperature = $1, updated_at = CURRENT_TIMESTAMP WHERE equipment_id = $2',
+        [readingValue, equipmentId]
+      );
+    } else if (readingType === 'Oil Level') {
+      await pool.query(
+        'UPDATE equipment SET oil_level = $1, updated_at = CURRENT_TIMESTAMP WHERE equipment_id = $2',
+        [readingValue, equipmentId]
+      );
+    } else if (readingType === 'Load') {
+      await pool.query(
+        'UPDATE equipment SET load_percentage = $1, updated_at = CURRENT_TIMESTAMP WHERE equipment_id = $2',
+        [readingValue, equipmentId]
+      );
+    }
+
+    res.json({
+      success: true,
+      reading: result.rows[0],
+      message: 'Reading recorded successfully'
+    });
+
+    console.log(`📊 New reading recorded: ${readingType} = ${readingValue}${unit || ''}`);
+  } catch (error) {
+    console.error('Add reading error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to record reading',
+      error: error.message
+    });
+  }
+});
+
+// Report equipment issue/repair
+app.post('/api/equipment/:equipmentId/repair', authMiddleware, async (req, res) => {
+  try {
+    const { equipmentId } = req.params;
+    const { issueDescription, issueType, severity, repairAction, partsReplaced, cost, downtimeHours } = req.body;
+
+    if (!issueDescription) {
+      return res.status(400).json({
+        success: false,
+        message: 'Issue description is required'
+      });
+    }
+
+    const result = await pool.query(
+      `INSERT INTO equipment_repairs 
+       (equipment_id, issue_description, issue_type, severity, repair_action, 
+        parts_replaced, cost, downtime_hours, reported_by, reported_by_name, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+       RETURNING *`,
+      [
+        equipmentId, issueDescription, issueType, severity || 'medium',
+        repairAction, partsReplaced ? JSON.stringify(partsReplaced) : null,
+        cost, downtimeHours, req.user.userId, req.user.name || req.user.email,
+        repairAction ? 'completed' : 'pending'
+      ]
+    );
+
+    // Update equipment health score
+    const severityImpact = { low: 2, medium: 5, high: 10, critical: 20 };
+    const impact = severityImpact[severity] || 5;
+    
+    await pool.query(
+      `UPDATE equipment 
+       SET health_score = GREATEST(0, health_score - $1),
+           operational_status = CASE WHEN $2 = 'critical' THEN 'maintenance' ELSE operational_status END,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE equipment_id = $3`,
+      [impact, severity, equipmentId]
+    );
+
+    res.json({
+      success: true,
+      repair: result.rows[0],
+      message: 'Repair record created successfully'
+    });
+
+    console.log(`🔧 Repair reported: ${issueType} - ${severity}`);
+  } catch (error) {
+    console.error('Report repair error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to report repair',
+      error: error.message
+    });
+  }
+});
+
+// Complete repair
+app.patch('/api/equipment/repair/:repairId/complete', authMiddleware, async (req, res) => {
+  try {
+    const { repairId } = req.params;
+    const { repairAction, partsReplaced, cost, downtimeHours } = req.body;
+
+    const result = await pool.query(
+      `UPDATE equipment_repairs 
+       SET repair_action = $1, parts_replaced = $2, cost = $3, downtime_hours = $4,
+           repaired_by = $5, repaired_by_name = $6, repaired_at = CURRENT_TIMESTAMP,
+           repair_started_at = COALESCE(repair_started_at, CURRENT_TIMESTAMP),
+           status = 'completed'
+       WHERE repair_id = $7
+       RETURNING *`,
+      [
+        repairAction,
+        partsReplaced ? JSON.stringify(partsReplaced) : null,
+        cost,
+        downtimeHours,
+        req.user.userId,
+        req.user.name || req.user.email,
+        repairId
+      ]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Repair record not found'
+      });
+    }
+
+    // Improve equipment health score after repair
+    await pool.query(
+      `UPDATE equipment 
+       SET health_score = LEAST(100, health_score + 10),
+           operational_status = 'operational',
+           updated_at = CURRENT_TIMESTAMP
+       WHERE equipment_id = $1`,
+      [result.rows[0].equipment_id]
+    );
+
+    res.json({
+      success: true,
+      repair: result.rows[0],
+      message: 'Repair completed successfully'
+    });
+
+    console.log(`✅ Repair completed: ${repairId}`);
+  } catch (error) {
+    console.error('Complete repair error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to complete repair',
+      error: error.message
+    });
+  }
+});
+
+// Add inspection record
+app.post('/api/equipment/:equipmentId/inspection', authMiddleware, async (req, res) => {
+  try {
+    const { equipmentId } = req.params;
+    const { inspectionType, inspectionResult, findings, recommendations, checklistData, nextInspectionDate } = req.body;
+
+    const result = await pool.query(
+      `INSERT INTO equipment_inspections 
+       (equipment_id, inspector_id, inspector_name, inspection_type, inspection_result,
+        findings, recommendations, checklist_data, next_inspection_date)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       RETURNING *`,
+      [
+        equipmentId,
+        req.user.userId,
+        req.user.name || req.user.email,
+        inspectionType,
+        inspectionResult,
+        findings,
+        recommendations,
+        checklistData ? JSON.stringify(checklistData) : null,
+        nextInspectionDate
+      ]
+    );
+
+    // Update equipment inspection dates
+    await pool.query(
+      `UPDATE equipment 
+       SET last_inspection_date = CURRENT_TIMESTAMP,
+           next_inspection_date = $1,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE equipment_id = $2`,
+      [nextInspectionDate, equipmentId]
+    );
+
+    res.json({
+      success: true,
+      inspection: result.rows[0],
+      message: 'Inspection recorded successfully'
+    });
+
+    console.log(`📋 Inspection completed: ${inspectionType} - ${inspectionResult}`);
+  } catch (error) {
+    console.error('Add inspection error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to record inspection',
+      error: error.message
+    });
+  }
+});
+
 // ============= INTELLIGENT TASK ASSIGNMENT SYSTEM =============
 
 // Worker and Task Assignment Management
