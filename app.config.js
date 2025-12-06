@@ -1,24 +1,24 @@
-import 'dotenv/config';
+require('dotenv').config();
 
-export default {
+module.exports = {
   expo: {
-    name: "INDRA Mobile",
-    slug: "indra-mobile",
+    name: "Urja Sarthi",
+    slug: "urja-sarthi",
     version: "1.0.0",
     orientation: "portrait",
-    icon: "./assets/icon.png",
-    userInterfaceStyle: "automatic",
+    icon: "./assets/urja-iOS-Default-1024x1024@1x.png",
+    userInterfaceStyle: "light",
     splash: {
-      image: "./assets/splash.png",
+      image: "./assets/urja-iOS-Default-1024x1024@1x.png",
       resizeMode: "contain",
-      backgroundColor: "#f59e0b"
+      backgroundColor: "#FFFFFF"
     },
     assetBundlePatterns: [
       "**/*"
     ],
     ios: {
       supportsTablet: true,
-      bundleIdentifier: "com.indra.mobile",
+      bundleIdentifier: "com.urjasarthi.mobile",
       infoPlist: {
         NSCameraUsageDescription: "This app needs camera access to capture photos of substation equipment.",
         NSPhotoLibraryUsageDescription: "This app needs photo library access to attach images to reports.",
@@ -27,10 +27,10 @@ export default {
     },
     android: {
       adaptiveIcon: {
-        foregroundImage: "./assets/adaptive-icon.png",
-        backgroundColor: "#f59e0b"
+        foregroundImage: "./assets/urja-iOS-Default-1024x1024@1x.png",
+        backgroundColor: "#FFFFFF"
       },
-      package: "com.indra.mobile",
+      package: "com.urjasarthi.mobile",
       permissions: [
         "CAMERA",
         "READ_EXTERNAL_STORAGE",
@@ -53,23 +53,24 @@ export default {
       [
         "expo-camera",
         {
-          cameraPermission: "Allow INDRA to access your camera to capture equipment photos."
+          cameraPermission: "Allow Urja Sarthi to access your camera to capture equipment photos."
         }
       ],
       [
         "expo-location",
         {
-          locationAlwaysAndWhenInUsePermission: "Allow INDRA to use your location to navigate to substations."
+          locationAlwaysAndWhenInUsePermission: "Allow Urja Sarthi to use your location to navigate to substations."
         }
-      ]
+      ],
+      "expo-secure-store",
+      "expo-sqlite"
     ],
     extra: {
       eas: {
         projectId: ""
       },
-      // Load from .env file
-      apiUrl: process.env.API_BASE_URL || "http://localhost:3000/api",
-      wsUrl: process.env.WEBSOCKET_URL || "ws://localhost:3000",
+      apiUrl: process.env.API_BASE_URL || "http://localhost:4000/api",
+      wsUrl: process.env.WEBSOCKET_URL || "ws://localhost:4000",
       osmTileUrl: process.env.OSM_TILE_URL || "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
       expoPushTokenEndpoint: process.env.EXPO_PUSH_TOKEN_ENDPOINT || "/worker/register-device"
     }

@@ -1,22 +1,22 @@
 {
   "expo": {
-    "name": "INDRA Mobile",
-    "slug": "indra-mobile",
+    "name": "Urja Sarthi",
+    "slug": "urja-sarthi",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
-    "userInterfaceStyle": "automatic",
+    "icon": "./assets/urja-iOS-Default-1024x1024@1x.png",
+    "userInterfaceStyle": "light",
     "splash": {
-      "image": "./assets/splash.png",
+      "image": "./assets/urja-iOS-Default-1024x1024@1x.png",
       "resizeMode": "contain",
-      "backgroundColor": "#1e40af"
+      "backgroundColor": "#FFFFFF"
     },
     "assetBundlePatterns": [
       "**/*"
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.indra.mobile",
+      "bundleIdentifier": "com.urjasarthi.mobile",
       "infoPlist": {
         "NSCameraUsageDescription": "This app needs camera access to capture photos of substation equipment.",
         "NSPhotoLibraryUsageDescription": "This app needs photo library access to attach images to reports.",
@@ -25,25 +25,17 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#1e40af"
+        "foregroundImage": "./assets/urja-iOS-Default-1024x1024@1x.png",
+        "backgroundColor": "#FFFFFF"
       },
-      "package": "com.indra.mobile",
-      "versionCode": 1,
-      "compileSdkVersion": 34,
-      "targetSdkVersion": 34,
-      "buildToolsVersion": "34.0.0",
+      "package": "com.urjasarthi.mobile",
       "permissions": [
         "CAMERA",
         "READ_EXTERNAL_STORAGE",
         "WRITE_EXTERNAL_STORAGE",
         "ACCESS_FINE_LOCATION",
-        "ACCESS_COARSE_LOCATION",
-        "INTERNET",
-        "ACCESS_NETWORK_STATE"
-      ],
-      "allowBackup": true,
-      "jsEngine": "hermes"
+        "ACCESS_COARSE_LOCATION"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -53,28 +45,28 @@
         "expo-notifications",
         {
           "icon": "./assets/notification-icon.png",
-          "color": "#1e40af"
+          "color": "#f59e0b"
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow INDRA to access your camera to capture equipment photos."
+          "cameraPermission": "Allow Urja Sarthi to access your camera to capture equipment photos."
         }
       ],
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "Allow INDRA to use your location to navigate to substations."
+          "locationAlwaysAndWhenInUsePermission": "Allow Urja Sarthi to use your location to navigate to substations."
         }
-      ]
+      ],
+      "expo-secure-store",
+      "expo-sqlite"
     ],
     "extra": {
       "eas": {
         "projectId": ""
-      },
-      "apiUrl": "http://192.168.1.5:3000/api",
-      "wsUrl": "ws://192.168.1.5:3000"
+      }
     }
   }
 }

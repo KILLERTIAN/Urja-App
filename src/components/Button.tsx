@@ -14,7 +14,7 @@ import { colors, gradients } from '../theme';
 interface ButtonProps {
   title: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'danger' | 'success';
+  variant?: 'primary' | 'secondary' | 'danger' | 'success' | 'outline';
   size?: 'small' | 'medium' | 'large';
   disabled?: boolean;
   loading?: boolean;
@@ -76,6 +76,29 @@ export const Button: React.FC<ButtonProps> = ({
         activeOpacity={0.7}
       >
         <Text style={textStyles}>{title}</Text>
+      </TouchableOpacity>
+    );
+  }
+
+  // Outline variant
+  if (variant === 'outline') {
+    return (
+      <TouchableOpacity
+        style={[
+          styles.button,
+          styles[`button_${size}`],
+          styles.outlineButton,
+          style,
+        ]}
+        onPress={handlePress}
+        disabled={disabled || loading}
+        activeOpacity={0.7}
+      >
+        {loading ? (
+          <ActivityIndicator color={colors.primary[600]} />
+        ) : (
+          <Text style={[textStyles, styles.outlineText]}>{title}</Text>
+        )}
       </TouchableOpacity>
     );
   }
@@ -146,5 +169,15 @@ const styles = StyleSheet.create({
   },
   text_disabled: {
     color: colors.neutral[500],
+  },
+  outlineButton: {
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.4)',
+    shadowOpacity: 0.1,
+  },
+  outlineText: {
+    color: '#fff',
+    fontWeight: '600',
   },
 });

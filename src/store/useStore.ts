@@ -42,10 +42,8 @@ export interface QueuedReport {
 interface AppState {
   // Auth
   user: User | null;
-  accessToken: string | null;
   isAuthenticated: boolean;
   setUser: (user: User | null) => void;
-  setAccessToken: (token: string | null) => void;
   logout: () => void;
 
   // Tasks
@@ -72,11 +70,9 @@ interface AppState {
 export const useStore = create<AppState>((set) => ({
   // Auth
   user: null,
-  accessToken: null,
   isAuthenticated: false,
   setUser: (user) => set({ user, isAuthenticated: !!user }),
-  setAccessToken: (token) => set({ accessToken: token }),
-  logout: () => set({ user: null, accessToken: null, isAuthenticated: false }),
+  logout: () => set({ user: null, isAuthenticated: false }),
 
   // Tasks
   tasks: [],

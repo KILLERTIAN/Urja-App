@@ -21,8 +21,9 @@ import { useAuth } from '../hooks/useAuth';
 import { colors, gradients } from '../theme';
 
 const LoginScreen = () => {
-  const [email, setEmail] = useState('worker@indra.com');
-  const [password, setPassword] = useState('password123');
+  // Default to worker credentials for mobile app
+  const [email, setEmail] = useState('om@urjasarthi.com');
+  const [password, setPassword] = useState('om123456');
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
 
@@ -173,8 +174,8 @@ const LoginScreen = () => {
                   resizeMode="contain"
                 />
               </Animated.View>
-              <Text style={styles.title}>INDRA</Text>
-              <Text style={styles.subtitle}>Power Grid Intelligence</Text>
+              <Text style={styles.title}>Urja Sarthi</Text>
+              <Text style={styles.subtitle}>Field Worker App</Text>
             </Animated.View>
 
             <Animated.View
@@ -193,10 +194,10 @@ const LoginScreen = () => {
                 >
                   <View style={styles.form}>
                     <TextInput
-                      label="Email"
+                      label="Worker Email"
                       value={email}
                       onChangeText={setEmail}
-                      placeholder="worker@example.com"
+                      placeholder="worker@urjasarthi.com"
                       keyboardType="email-address"
                       autoCapitalize="none"
                       autoComplete="email"
@@ -220,9 +221,9 @@ const LoginScreen = () => {
                   </View>
 
                   <View style={styles.demoInfo}>
-                    <Ionicons name="information-circle" size={16} color={colors.primary[700]} />
+                    <Ionicons name="briefcase" size={16} color={colors.primary[700]} />
                     <Text style={styles.footer}>
-                      Demo credentials pre-filled
+                      Worker Login • Default credentials loaded
                     </Text>
                   </View>
                 </LinearGradient>

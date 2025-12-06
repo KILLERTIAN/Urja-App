@@ -266,7 +266,7 @@ const CameraScannerScreen = () => {
 
   const scanLineTranslateY = scanLineAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [-200, 200],
+    outputRange: [0, 196], // Stay within 200px scan area (200 - 4px for line height)
   });
 
   const gridOpacity = gridAnim.interpolate({
@@ -304,34 +304,36 @@ const CameraScannerScreen = () => {
           barcodeScannerSettings={{
             barcodeTypes: ['qr', 'pdf417'],
           }}
-        >
-          {/* Camera Overlay */}
-          <View style={styles.overlay}>
-            {/* Top Header */}
-            <LinearGradient
-              colors={['rgba(0, 0, 0, 0.8)', 'transparent'] as [string, string, ...string[]]}
-              style={styles.topGradient}
-            >
-              <SafeAreaView edges={['top']}>
-                <View style={styles.header}>
-                  <TouchableOpacity
-                    style={styles.closeButton}
-                    onPress={handleClose}
-                  >
-                    <BlurView intensity={20} style={styles.closeButtonBlur}>
-                      <Ionicons name="close" size={24} color="#fff" />
-                    </BlurView>
-                  </TouchableOpacity>
-                  
-                  <View style={styles.headerContent}>
-                    <Text style={styles.headerTitle}>EHV Component Scanner</Text>
-                    <Text style={styles.headerSubtitle}>
-                      {isScanning ? 'Processing...' : 'Align QR code within the frame'}
-                    </Text>
-                  </View>
-                </View>
-              </SafeAreaView>
-            </LinearGradient>
+        />
+      </Animated.View>
+      
+      {/* Camera Overlay - Positioned absolutely over camera */}
+      <View style={styles.overlay}>
+        {/* Top Header with SafeArea */}
+        <SafeAreaView edges={['top']} style={styles.topSafeArea}>
+          <LinearGradient
+            colors={['rgba(0, 0, 0, 0.8)', 'transparent'] as [string, string, ...string[]]}
+            style={styles.topGradient}
+          >
+            <View style={styles.header}>
+              <View style={styles.headerLeft}>
+                <Text style={styles.headerTitle}>EHV Component Scanner</Text>
+                <Text style={styles.headerSubtitle}>
+                  {isScanning ? 'Processing...' : 'Align QR code within the frame'}
+                </Text>
+              </View>
+              
+              <TouchableOpacity
+                style={styles.closeButton}
+                onPress={handleClose}
+              >
+                <BlurView intensity={20} style={styles.closeButtonBlur}>
+                  <Ionicons name="close" size={28} color="#fff" />
+                </BlurView>
+              </TouchableOpacity>
+            </View>
+          </LinearGradient>
+        </SafeAreaView>
 
             {/* Scanning Frame */}
             <View style={styles.scanFrame}>
@@ -441,30 +443,28 @@ const CameraScannerScreen = () => {
               </Animated.View>
             </View>
 
-            {/* Bottom Instructions */}
-            <LinearGradient
-              colors={['transparent', 'rgba(0, 0, 0, 0.8)'] as [string, string, ...string[]]}
-              style={styles.bottomGradient}
-            >
-              <SafeAreaView edges={['bottom']}>
-                <View style={styles.instructions}>
-                  <BlurView intensity={40} style={styles.instructionBlur}>
-                    <View style={styles.instructionContent}>
-                      <Ionicons name="qr-code-outline" size={24} color="rgba(255, 123, 0, 1)" />
-                      <Text style={styles.instructionText}>
-                        {isScanning 
-                          ? 'Analyzing component data...' 
-                          : 'Position QR code within the scanning area'
-                        }
-                      </Text>
-                    </View>
-                  </BlurView>
+        {/* Bottom Instructions with SafeArea */}
+        <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea}>
+          <LinearGradient
+            colors={['transparent', 'rgba(0, 0, 0, 0.8)'] as [string, string, ...string[]]}
+            style={styles.bottomGradient}
+          >
+            <View style={styles.instructions}>
+              <BlurView intensity={40} style={styles.instructionBlur}>
+                <View style={styles.instructionContent}>
+                  <Ionicons name="qr-code-outline" size={24} color="rgba(255, 123, 0, 1)" />
+                  <Text style={styles.instructionText}>
+                    {isScanning 
+                      ? 'Analyzing component data...' 
+                      : 'Position QR code within the scanning area'
+                    }
+                  </Text>
                 </View>
-              </SafeAreaView>
-            </LinearGradient>
-          </View>
-        </CameraView>
-      </Animated.View>
+              </BlurView>
+            </View>
+          </LinearGradient>
+        </SafeAreaView>
+      </View>
     </View>
   );
 };
@@ -481,8 +481,23 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   overlay: {
-    flex: 1,
+    ...StyleSheet.absoluteFillObject,
     backgroundColor: 'transparent',
+    justifyContent: 'space-between',
+  },
+  topSafeArea: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 10,
+  },
+  bottomSafeArea: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    zIndex: 10,
   },
   
   // Permission Screen
@@ -529,43 +544,47 @@ const styles = StyleSheet.create({
 
   // Header
   topGradient: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 120,
-    zIndex: 10,
+    paddingTop: 20,
+    paddingBottom: 40,
   },
   header: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingTop: 10,
+    paddingTop: 32,
+    // minHeight: 60,
+  },
+  headerLeft: {
+    flex: 1,
+    paddingRight: 16,
+    paddingTop: 4,
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: '900',
+    color: '#fff',
+    marginBottom: 6,
+    letterSpacing: 0.5,
+  },
+  headerSubtitle: {
+    fontSize: 14,
+    color: 'rgba(255, 255, 255, 0.85)',
+    lineHeight: 20,
   },
   closeButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     overflow: 'hidden',
-    marginRight: 16,
+    backgroundColor: 'rgba(0, 0, 0, 0.3)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
   },
   closeButtonBlur: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  headerContent: {
-    flex: 1,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '900',
-    color: '#fff',
-    marginBottom: 4,
-  },
-  headerSubtitle: {
-    fontSize: 14,
-    color: 'rgba(255, 255, 255, 0.8)',
   },
 
   // Scanning Frame
@@ -669,35 +688,33 @@ const styles = StyleSheet.create({
 
   // Bottom Instructions
   bottomGradient: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    height: 120,
-    zIndex: 10,
+    paddingTop: 60,
+    paddingBottom: 12,
   },
   instructions: {
     paddingHorizontal: 20,
-    paddingBottom: 20,
+    paddingBottom: 8,
   },
   instructionBlur: {
-    borderRadius: 16,
+    borderRadius: 20,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
+    borderColor: 'rgba(255, 255, 255, 0.25)',
+    backgroundColor: 'rgba(0, 0, 0, 0.2)',
   },
   instructionContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    gap: 12,
+    paddingHorizontal: 24,
+    paddingVertical: 18,
+    gap: 14,
   },
   instructionText: {
     flex: 1,
-    fontSize: 14,
+    fontSize: 15,
     color: '#fff',
     fontWeight: '600',
+    lineHeight: 22,
   },
 });
 

@@ -135,7 +135,7 @@ const CenterCameraButton = ({ onPress }: { onPress: () => void }) => {
               name="qrcode-scan"
               size={30}
               color="white"
-            />{" "}
+            />
           </View>
         </LinearGradient>
 

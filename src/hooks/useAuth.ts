@@ -18,7 +18,7 @@ if (Platform.OS !== 'web') {
 
 export const useAuth = () => {
   const [isLoading, setIsLoading] = useState(true);
-  const { user, setUser, setAccessToken, logout: storeLogout } = useStore();
+  const { user, setUser, logout: storeLogout } = useStore();
 
   useEffect(() => {
     checkAuthStatus();
@@ -31,16 +31,18 @@ export const useAuth = () => {
         await initDatabase();
       }
 
-      // Check for stored token
-      let token = null;
+      // Check for stored user
+      let userJson = null;
       if (Platform.OS === 'web') {
-        token = localStorage.getItem('accessToken');
+        userJson = localStorage.getItem('user');
       } else if (SecureStore) {
-        token = await SecureStore.getItemAsync('accessToken');
+        userJson = await SecureStore.getItemAsync('user');
       }
 
-      if (token) {
-        setAccessToken(token);
+      if (userJson) {
+        const user = JSON.parse(userJson);
+        setUser(user);
+        console.log('✅ Restored user session:', user.name);
       }
     } catch (error) {
       console.error('Failed to check auth status:', error);
@@ -53,43 +55,16 @@ export const useAuth = () => {
     try {
       const response = await apiLogin({ email, password });
       
-      // Store token (already done in auth.ts, but update store)
+      // Update store with user info (no token needed)
       setUser(response.user);
-      setAccessToken(response.token);
+      console.log('✅ User logged in:', response.user.name);
       return { success: true };
     } catch (error: any) {
-      console.error('Login failed:', error);
-      
-      // If network error and using demo credentials, allow mock login
-      if (error.message?.includes('Network Error') || error.message?.includes('Cannot connect')) {
-        if (email === 'worker@indra.com' && password === 'password123') {
-          console.log('🔄 Using mock login for demo');
-          
-          const mockUser = {
-            id: 'mock-worker-1',
-            name: 'Demo Field Worker',
-            email: 'worker@indra.com',
-            role: 'worker' as const,
-          };
-          
-          const mockToken = 'mock-token-' + Date.now();
-          
-          // Store mock token
-          if (Platform.OS === 'web') {
-            localStorage.setItem('accessToken', mockToken);
-          } else if (SecureStore) {
-            await SecureStore.setItemAsync('accessToken', mockToken);
-          }
-          
-          setUser(mockUser);
-          setAccessToken(mockToken);
-          return { success: true };
-        }
-      }
+      console.error('❌ Login failed:', error);
       
       return {
         success: false,
-        error: error.message || 'Login failed',
+        error: error.response?.data?.message || error.message || 'Login failed',
       };
     }
   };

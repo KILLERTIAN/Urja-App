@@ -1,13 +1,13 @@
-require('dotenv').config();
-const { Pool } = require('pg');
+import 'dotenv/config';
+import { Pool, PoolClient, QueryResult } from 'pg';
 
 // PostgreSQL connection pool
-const pool = new Pool({
+export const pool = new Pool({
   host: process.env.DB_HOST || 'localhost',
-  port: parseInt(process.env.DB_PORT) || 5432,
-  database: process.env.DB_NAME || 'indra_app',
+  port: parseInt(process.env.DB_PORT || '5432'),
+  database: process.env.DB_NAME || 'urja_sarthi_db',
   user: process.env.DB_USER || 'postgres',
-  password: process.env.DB_PASSWORD || 'postgres',
+  password: process.env.DB_PASSWORD || '',
   max: 20,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 5000,
@@ -18,14 +18,14 @@ pool.on('connect', () => {
   console.log('✅ Connected to PostgreSQL database');
 });
 
-pool.on('error', (err) => {
+pool.on('error', (err: Error) => {
   console.error('❌ Unexpected error on idle client', err);
   process.exit(-1);
 });
 
 // Initialize database schema
-const initDatabase = async () => {
-  const client = await pool.connect();
+export const initDatabase = async (): Promise<void> => {
+  const client: PoolClient = await pool.connect();
   try {
     console.log('🔄 Initializing database schema...');
 
@@ -135,8 +135,6 @@ const initDatabase = async () => {
         location VARCHAR(255),
         latitude DOUBLE PRECISION,
         longitude DOUBLE PRECISION,
-        
-        -- Transformer specific fields
         voltage_rating VARCHAR(50),
         power_rating VARCHAR(50),
         transformer_type VARCHAR(100),
@@ -146,16 +144,12 @@ const initDatabase = async () => {
         temperature NUMERIC(5, 2),
         load_percentage NUMERIC(5, 2),
         insulation_resistance NUMERIC(10, 2),
-        
-        -- Status fields
         operational_status VARCHAR(50) DEFAULT 'operational',
         health_score NUMERIC(3, 0) DEFAULT 100,
         last_inspection_date TIMESTAMP,
         next_inspection_date TIMESTAMP,
         warranty_expiry DATE,
         commissioned_date DATE,
-        
-        -- Metadata
         specifications JSONB,
         photos TEXT[],
         documents TEXT[],
@@ -164,7 +158,7 @@ const initDatabase = async () => {
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
 
-      -- Equipment readings table for historical sensor data
+      -- Equipment readings table
       CREATE TABLE IF NOT EXISTS equipment_readings (
         reading_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
         equipment_id UUID REFERENCES equipment(equipment_id) ON DELETE CASCADE,
@@ -274,99 +268,13 @@ const initDatabase = async () => {
         NOW() - INTERVAL '15 days', 
         NOW() + INTERVAL '75 days',
         '2024-01-20',
-        '{
-          "phases": 3,
-          "frequency": "50 Hz",
-          "tap_changer": "OLTC",
-          "vector_group": "Dyn11",
-          "impedance": "12%",
-          "weight": "85000 kg",
-          "tank_capacity": "15000 L",
-          "bushing_type": "Oil-Immersed"
-        }'::jsonb
+        '{"phases": 3, "frequency": "50 Hz", "tap_changer": "OLTC", "vector_group": "Dyn11", "impedance": "12%", "weight": "85000 kg", "tank_capacity": "15000 L", "bushing_type": "Oil-Immersed"}'::jsonb
       )
       ON CONFLICT (qr_code) DO UPDATE SET
         updated_at = CURRENT_TIMESTAMP,
         temperature = EXCLUDED.temperature,
         load_percentage = EXCLUDED.load_percentage,
         oil_level = EXCLUDED.oil_level;
-
-      -- Insert sample readings
-      INSERT INTO equipment_readings (equipment_id, reading_type, reading_value, unit, status, recorded_at)
-      SELECT 
-        equipment_id,
-        reading_type,
-        reading_value,
-        unit,
-        CASE 
-          WHEN reading_value > threshold_high THEN 'critical'
-          WHEN reading_value > threshold_medium THEN 'warning'
-          ELSE 'normal'
-        END as status,
-        recorded_at
-      FROM (
-        SELECT 
-          e.equipment_id,
-          unnest(ARRAY['Temperature', 'Oil Level', 'Load', 'Voltage', 'Current']) as reading_type,
-          unnest(ARRAY[45.2, 95.5, 78.5, 65.8, 425.0]) as reading_value,
-          unnest(ARRAY['°C', '%', '%', 'kV', 'A']) as unit,
-          unnest(ARRAY[60, 80, 90, 70, 500]) as threshold_high,
-          unnest(ARRAY[50, 70, 80, 68, 450]) as threshold_medium,
-          NOW() - interval '1 hour' as recorded_at
-        FROM equipment e
-        WHERE e.qr_code = 'TRF-001-2024'
-      ) readings
-      ON CONFLICT DO NOTHING;
-
-      -- Insert sample repair history
-      INSERT INTO equipment_repairs (
-        equipment_id, issue_description, issue_type, severity, repair_action,
-        parts_replaced, cost, downtime_hours, reported_by_name, repaired_by_name,
-        reported_at, repaired_at, status
-      )
-      SELECT 
-        equipment_id,
-        'Oil leakage detected from gasket seal',
-        'Oil Leak',
-        'medium',
-        'Replaced gasket seal and refilled transformer oil. Performed pressure test.',
-        '["Gasket Seal - Part#GS-500", "Transformer Oil - 250L"]'::jsonb,
-        45000.00,
-        6.5,
-        'John Worker',
-        'Senior Technician Mike',
-        NOW() - INTERVAL '45 days',
-        NOW() - INTERVAL '44 days 18 hours',
-        'completed'
-      FROM equipment WHERE qr_code = 'TRF-001-2024'
-      ON CONFLICT DO NOTHING;
-
-      -- Insert sample inspection
-      INSERT INTO equipment_inspections (
-        equipment_id, inspector_name, inspection_type, inspection_result,
-        findings, recommendations, checklist_data, inspection_date, next_inspection_date
-      )
-      SELECT 
-        equipment_id,
-        'Inspector Sarah',
-        'Routine Maintenance',
-        'satisfactory',
-        'All parameters within normal range. Minor oil discoloration observed.',
-        'Monitor oil quality. Schedule oil filtration in next 2 months.',
-        '{
-          "items": [
-            {"item": "Visual Inspection", "status": "pass"},
-            {"item": "Oil Level Check", "status": "pass"},
-            {"item": "Temperature Check", "status": "pass"},
-            {"item": "Cooling System", "status": "pass"},
-            {"item": "Electrical Connections", "status": "pass"},
-            {"item": "Oil Quality", "status": "warning"}
-          ]
-        }'::jsonb,
-        NOW() - INTERVAL '15 days',
-        NOW() + INTERVAL '75 days'
-      FROM equipment WHERE qr_code = 'TRF-001-2024'
-      ON CONFLICT DO NOTHING;
     `);
 
     console.log('✅ Database schema initialized successfully');
@@ -378,8 +286,6 @@ const initDatabase = async () => {
   }
 };
 
-module.exports = {
-  pool,
-  initDatabase,
-  query: (text, params) => pool.query(text, params),
+export const query = (text: string, params?: any[]): Promise<QueryResult> => {
+  return pool.query(text, params);
 };

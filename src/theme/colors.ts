@@ -1,4 +1,4 @@
-// INDRA Theme - Amber, Brown, Black, Yellow
+// Urja Sarthi Theme - Amber, Brown, Black, Yellow
 export const colors = {
   // Primary Amber/Orange palette
   primary: {

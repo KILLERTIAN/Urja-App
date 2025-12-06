@@ -1,361 +1,231 @@
-# 🚀 INDRA Mobile - Field Worker App
+# Urja Sarthi - EHV Substation Management System
 
-<div align="center">
-
-**Production-grade mobile app for on-site field workers managing 400/220 kV EHV substation tasks**
-
-[![React Native](https://img.shields.io/badge/React%20Native-0.81-blue.svg)](https://reactnative.dev/)
-[![Expo](https://img.shields.io/badge/Expo-54.0-black.svg)](https://expo.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.3-blue.svg)](https://www.typescriptlang.org/)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-
-[Quick Start](#-quick-start) • [Features](#-features) • [Documentation](#-documentation) • [Demo](#-demo)
-
-![INDRA Mobile](https://img.shields.io/badge/Status-Production%20Ready-success)
-
-</div>
-
----
-
-## ✨ Features
-
-### 🎯 Core Functionality
-- 📋 **Task Management** - View and manage assigned substation inspections
-- 🗺️ **Interactive Map** - OpenStreetMap integration (FREE, no API key)
-- 📸 **Media Capture** - Photo/video with automatic compression
-- ✅ **Digital Checklists** - Structured inspection workflows
-- 📊 **Report Submission** - Detailed reporting with severity levels
-- 🧭 **Navigation** - Direct integration with Google Maps/Waze
-
-### ⚡ Technical Excellence
-- 💾 **Offline-First** - Full functionality without network
-- 🔄 **Auto-Sync** - Intelligent background synchronization
-- 🔔 **Push Notifications** - Real-time task assignments
-- 🔐 **Secure Auth** - JWT with refresh token flow
-- 🎨 **Beautiful UI** - Smooth 60fps animations
-- 📱 **Production Ready** - Enterprise-grade code quality
-
-## 🏗️ Tech Stack
-
-<table>
-<tr>
-<td>
-
-**Frontend**
-- React Native 0.81
-- Expo SDK 54
-- TypeScript 5.3
-- Zustand + React Query
-- Reanimated 3
-- React Navigation 6
-
-</td>
-<td>
-
-**Data & Storage**
-- expo-sqlite
-- expo-secure-store
-- expo-file-system
-- NetInfo
-- AsyncStorage
-
-</td>
-<td>
-
-**Services**
-- Axios (HTTP)
-- Socket.IO (WebSocket)
-- expo-notifications
-- expo-location
-- react-native-maps
-
-</td>
-</tr>
-</table>
+A comprehensive mobile and web application for managing Extra High Voltage (EHV) substations, field worker tasks, and equipment maintenance.
 
 ## 🚀 Quick Start
 
-### Option 1: Automated Install (Recommended)
+### Prerequisites
 
-**Windows:**
-```cmd
-INSTALL.bat
-```
+- Node.js 18+ and npm
+- PostgreSQL 18
+- Expo CLI
+- iOS Simulator (Mac) or Android Emulator
 
-**Mac/Linux:**
+### Installation
+
+1. **Clone and Install Dependencies**
 ```bash
-chmod +x INSTALL.sh && ./INSTALL.sh
-```
-
-### Option 2: Manual Install
-
-```bash
-# 1. Clone the repository
-git clone https://github.com/SharmARohitt/IndraApp.git
-cd IndraApp
-
-# 2. Install dependencies
+cd Urja-App
 npm install --legacy-peer-deps
+```
 
-# 3. Configure environment
-cp .env.example .env
-# Edit .env with your IP address
+2. **Setup PostgreSQL Database**
+```bash
+# Start PostgreSQL (if not running)
+brew services start postgresql@18
 
-# 4. Start backend
-node server.js
+# Create database and seed data
+npm run db:init
+npm run db:seed
+```
 
-# 5. Start app (new terminal)
+3. **Configure Environment**
+
+Update `.env` file with your computer's IP address:
+```bash
+# Find your IP address
+ifconfig | grep "inet " | grep -v 127.0.0.1
+
+# Update .env
+API_BASE_URL=http://YOUR_IP:4000/api
+WEBSOCKET_URL=ws://YOUR_IP:4000
+```
+
+4. **Start All Services**
+```bash
+npm run dev:all
+```
+
+This starts:
+- Backend server on port 4000
+- Expo development server on port 8081
+
+## 🔐 Login Credentials
+
+### Mobile App (Worker Login)
+- **Email:** `om@urjasarthi.com`
+- **Password:** `om123456`
+- **Role:** Field Worker
+
+### Website (Admin Login)
+- **Email:** `admin@urjasarthi.com`
+- **Password:** `admin123`
+- **Role:** Administrator
+
+### Additional Test Account
+- **Email:** `rohit@urjasarthi.com`
+- **Password:** `rohit123456`
+- **Role:** Field Worker
+
+## 📱 Mobile App Features
+
+- **Task Management:** View and complete assigned substation tasks
+- **QR Code Scanner:** Scan equipment QR codes for instant details
+- **Offline Support:** Work without internet, sync when connected
+- **Real-time Updates:** WebSocket connection for live task updates
+- **Photo/Video Reports:** Capture and submit maintenance reports
+- **Map View:** Navigate to substations with integrated maps
+
+## 🌐 Website Features
+
+- **Admin Dashboard:** Monitor all field workers and tasks
+- **Task Assignment:** Assign tasks to workers
+- **Analytics:** View performance metrics and reports
+- **User Management:** Manage worker accounts
+
+## 🛠️ Development Commands
+
+```bash
+# Start backend only
+npm run server:dev
+
+# Start mobile app only
 npm start
 
-# 6. Scan QR code with Expo Go
+# Start both (recommended)
+npm run dev:all
+
+# Clear cache and restart
+npm run reset
+
+# Run tests
+npm test
+
+# Build for production
+npm run build:prod:android
 ```
 
-### Demo Credentials
-```
-Email: worker@indra.com
-Password: password123
-```
-
-## 📱 Demo
-
-### What You'll See
-
-1. **Login Screen** - Secure JWT authentication
-2. **Dashboard** - 3 assigned tasks with pull-to-refresh
-3. **Map View** - OpenStreetMap with color-coded markers
-4. **Task Details** - Digital checklist, photo capture, notes
-5. **Offline Queue** - Pending uploads with sync status
-6. **Profile** - User info and system status
-
-### Try These Features
-
-✅ Complete a task inspection  
-✅ Take photos (auto-compressed)  
-✅ Submit report offline  
-✅ Navigate to substation  
-✅ Receive real-time updates  
-✅ View sync queue  
-
-## 📚 Documentation
-
-| Document | Description |
-|----------|-------------|
-| [START_HERE.md](START_HERE.md) | **Start here!** Welcome guide |
-| [GET_STARTED.md](GET_STARTED.md) | Quick 5-minute guide |
-| [QUICKSTART.md](QUICKSTART.md) | Fast setup instructions |
-| [SETUP.md](SETUP.md) | Detailed setup with troubleshooting |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Technical architecture & patterns |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Development guidelines |
-| [COMMANDS.md](COMMANDS.md) | Complete command reference |
-| [FILE_INDEX.md](FILE_INDEX.md) | All files explained |
-| [PROJECT_SUMMARY.md](PROJECT_SUMMARY.md) | Complete project overview |
-| [DELIVERY_SUMMARY.md](DELIVERY_SUMMARY.md) | Delivery report |
-
-## 🎯 Project Structure
+## 📂 Project Structure
 
 ```
-indra-mobile/
-├── 📱 App.tsx                    # Entry point
-├── 📂 src/
-│   ├── api/                      # API clients
-│   ├── components/               # Reusable UI components
-│   ├── hooks/                    # Custom React hooks
-│   ├── libs/                     # Utilities (db, image)
-│   ├── navigation/               # Navigation setup
-│   ├── screens/                  # Screen components
-│   ├── services/                 # Business logic
-│   └── store/                    # State management
-├── 🖼️ assets/                    # Images, icons, Lottie
-├── 🖥️ server.js                  # Mock backend
-└── 📚 docs/                      # Documentation
+Urja-App/
+├── src/
+│   ├── screens/          # App screens
+│   ├── components/       # Reusable components
+│   ├── navigation/       # Navigation setup
+│   ├── api/             # API calls
+│   ├── hooks/           # Custom React hooks
+│   ├── store/           # State management
+│   └── libs/            # Utilities
+├── server.ts            # Backend server
+├── database.ts          # Database setup
+├── routes/              # API routes
+├── middleware/          # Express middleware
+└── .env                 # Environment variables
 ```
 
-## 🔧 Development
+## 🔧 Configuration
 
-### Available Commands
+### Backend (server.ts)
+- Port: 4000
+- Database: PostgreSQL
+- Authentication: Simple email/password (no JWT)
 
-```bash
-# Development
-npm start              # Start Expo dev server
-npm run start:clear    # Start with cleared cache
-npm run android        # Run on Android
-npm run ios            # Run on iOS
+### Mobile App
+- Framework: Expo SDK 54
+- Navigation: React Navigation
+- State: Zustand
+- Database: SQLite (offline storage)
 
-# Building
-npm run build:dev:android      # Build dev APK
-npm run build:prod:android     # Build production APK
+### Database Schema
+- users
+- workers
+- assets
+- equipment
+- maintenance_logs
+- performance_data
+- fault_history
 
-# Testing
-npm test               # Run unit tests
-node verify-setup.js   # Verify setup
-```
+## 📊 Mock Data
 
-See [COMMANDS.md](COMMANDS.md) for complete command reference.
-
-## 🖥️ Mock Backend
-
-A complete Express + Socket.IO server is included for testing:
-
-```bash
-# Start the mock server
-node server.js
-```
-
-**Features:**
-- REST API endpoints (auth, tasks, reports)
-- WebSocket for real-time updates
-- File upload handling
-- Sample data (3 tasks)
-- Automatic task assignment after 30s
-
-**Endpoints:**
-- `POST /api/auth/login` - Authentication
-- `GET /api/worker/tasks` - Fetch tasks
-- `POST /api/worker/reports` - Submit report
-- `POST /api/worker/register-device` - Push token
-
-See [server.js](server.js) for complete implementation.
-
-## 🚢 Deployment
-
-### Build for Production
-
-```bash
-# Android
-eas build --profile production --platform android
-
-# iOS
-eas build --profile production --platform ios
-
-# Both platforms
-eas build --profile production --platform all
-```
-
-### Submit to Stores
-
-```bash
-# Google Play Store
-eas submit --platform android
-
-# Apple App Store
-eas submit --platform ios
-```
-
-See [SETUP.md](SETUP.md) for detailed deployment instructions.
+The app includes 4 mock tasks for testing:
+1. Powai 220kV Substation - High priority
+2. Andheri 132kV Substation - Urgent (in progress)
+3. Bandra 400kV Substation - Medium priority
+4. Vikhroli 132kV Substation - Completed
 
 ## 🐛 Troubleshooting
 
-### Common Issues
-
-| Issue | Solution |
-|-------|----------|
-| Can't connect to server | Check IP in `.env`, ensure same WiFi |
-| Reanimated error | Run `npm run start:clear` |
-| Map not showing | Check internet connection for OSM tiles |
-| Native module error | Use `expo install package-name` |
-| Metro bundler error | Clear cache: `npm run start:clear` |
-
-### Quick Fixes
-
+### Backend won't start
 ```bash
-# Clear all caches
-npm run start:clear
+# Check if port 4000 is in use
+lsof -ti:4000 | xargs kill -9
 
-# Complete reset
-rm -rf node_modules && npm install --legacy-peer-deps && npm run start:clear
-
-# Verify setup
-node verify-setup.js
+# Restart PostgreSQL
+brew services restart postgresql@18
 ```
 
-See [SETUP.md](SETUP.md) for detailed troubleshooting guide.
+### Mobile app can't connect
+1. Check your IP address in `.env`
+2. Ensure backend is running on port 4000
+3. Check firewall settings
+4. Try using `http://localhost:4000/api` for iOS simulator
 
-## 🌟 Highlights
-
-### What Makes This Special
-
-✨ **Zero Native-JS Mismatches** - Strict use of `expo install`  
-✨ **Production-Grade** - Enterprise-ready code quality  
-✨ **Offline-First** - Works reliably in field conditions  
-✨ **Beautiful Animations** - Smooth 60fps with Reanimated  
-✨ **Free Map Provider** - No API keys or paid accounts  
-✨ **Comprehensive Docs** - 12 documentation files  
-✨ **Mock Backend** - Test without real server  
-✨ **Type-Safe** - 100% TypeScript coverage  
-
-## 📊 Project Stats
-
-```
-Total Files:              65
-Lines of Code:            ~3,500+
-Documentation:            ~6,000+ lines
-TypeScript Coverage:      100%
-Screens:                  6
-Components:               6
-Services:                 3
-Hooks:                    4
+### Database errors
+```bash
+# Reset database
+dropdb urja_sarthi_db
+createdb urja_sarthi_db
+npm run db:init
+npm run db:seed
 ```
 
-## 🤝 Contributing
+## � AoPI Endpoints
 
-We welcome contributions! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+### Authentication
+- `POST /api/auth/login` - Login
+- `POST /api/auth/register` - Register new user
+- `GET /api/auth/users` - Get all users
 
-### Development Setup
+### Tasks
+- `GET /api/worker/tasks` - Get worker tasks
+- `POST /api/worker/reports` - Submit task report
 
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests if applicable
-5. Submit a pull request
+### Assets
+- `GET /api/assets` - Get all assets
+- `GET /api/assets/:id` - Get asset by ID
 
-### Code Standards
+### Equipment
+- `GET /api/equipment/scan/:qrCode` - Scan QR code
 
-- Use TypeScript for all new code
-- Follow existing code style
-- Add comments for complex logic
-- Update documentation
-- Test thoroughly
+## 🚀 Deployment
+
+### Mobile App
+```bash
+# Build development version
+npm run build:dev:android
+
+# Build production version
+npm run build:prod:android
+```
+
+### Backend
+```bash
+# Build TypeScript
+npm run backend:build
+
+# Start production server
+npm run backend:start
+```
 
 ## 📄 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+MIT License - See LICENSE file for details
 
-## 🙏 Acknowledgments
+## 👥 Team
 
-Built with amazing open-source projects:
-- React Native & Expo
-- OpenStreetMap
-- Socket.IO
-- Reanimated
-- And many more!
+Developed for Smart India Hackathon 2024
 
-## 📞 Support
+## 🆘 Support
 
-- 📖 **Documentation**: Start with [START_HERE.md](START_HERE.md)
-- 🐛 **Issues**: Check [SETUP.md](SETUP.md) troubleshooting
-- 💬 **Questions**: Review existing documentation
-- 🔍 **Verification**: Run `node verify-setup.js`
-
-## 🚀 Quick Links
-
-- [Get Started](GET_STARTED.md) - **Start here!**
-- [Quick Start](QUICKSTART.md) - 5-minute setup
-- [Setup Guide](SETUP.md) - Detailed instructions
-- [Architecture](ARCHITECTURE.md) - Technical details
-- [Commands](COMMANDS.md) - Command reference
-- [File Index](FILE_INDEX.md) - All files explained
-- [Delivery Summary](DELIVERY_SUMMARY.md) - Project completion
-
----
-
-<div align="center">
-
-**Built with ❤️ for field workers managing critical infrastructure**
-
-⭐ Star this repo if you find it helpful!
-
-[Report Bug](https://github.com/SharmARohitt/IndraApp/issues) • [Request Feature](https://github.com/SharmARohitt/IndraApp/issues) • [Documentation](START_HERE.md)
-
-**Made by [Rohit Sharma](https://github.com/SharmARohitt)**
-
-</div>
+For issues and questions, please check the troubleshooting section or contact the development team.

@@ -5,15 +5,15 @@ import { Platform } from 'react-native';
 const extra = Constants.expoConfig?.extra || {};
 
 // API Configuration
-export const API_BASE_URL = extra.apiUrl || process.env.API_BASE_URL || 'http://localhost:3000/api';
-export const WEBSOCKET_URL = extra.wsUrl || process.env.WEBSOCKET_URL || 'ws://localhost:3000';
+export const API_BASE_URL = extra.apiUrl || process.env.API_BASE_URL || 'http://localhost:4000/api';
+export const WEBSOCKET_URL = extra.wsUrl || process.env.WEBSOCKET_URL || 'ws://localhost:4000';
 
 // Fallback URLs for different platforms
 export const getFallbackApiUrl = () => {
   if (Platform.OS === 'android') {
-    return 'http://10.0.2.2:3000/api'; // Android emulator
+    return 'http://10.0.2.2:4000/api'; // Android emulator
   }
-  return 'http://localhost:3000/api';
+  return 'http://localhost:4000/api';
 };
 
 // Map Configuration

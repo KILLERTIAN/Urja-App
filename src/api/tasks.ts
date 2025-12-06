@@ -11,8 +11,8 @@ export interface TaskReport {
 }
 
 export const fetchTasks = async (): Promise<Task[]> => {
-  const response = await api.get<Task[]>('/worker/tasks');
-  return response.data;
+  const response = await api.get<{ success: boolean; tasks: Task[]; message?: string }>('/worker/tasks');
+  return response.data.tasks || [];
 };
 
 export const fetchTaskById = async (taskId: string): Promise<Task> => {

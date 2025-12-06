@@ -50,55 +50,6 @@ api.interceptors.response.use(
   }
 );
 
-// Request interceptor to add auth token
-api.interceptors.request.use(
-  async (config) => {
-    try {
-      let token = null;
-      if (Platform.OS === 'web') {
-        token = localStorage.getItem('accessToken');
-      } else {
-        const SecureStore = require('expo-secure-store');
-        token = await SecureStore.getItemAsync('accessToken');
-      }
-      
-      if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
-      }
-    } catch (error) {
-      console.error('Failed to get token:', error);
-    }
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
-
-// Response interceptor for token refresh
-api.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const originalRequest = error.config;
-
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      originalRequest._retry = true;
-      
-      console.log('Token expired, clearing stored tokens');
-      
-      // Clear stored tokens
-      if (Platform.OS === 'web') {
-        localStorage.removeItem('accessToken');
-        localStorage.removeItem('refreshToken');
-      } else {
-        const SecureStore = require('expo-secure-store');
-        await SecureStore.deleteItemAsync('accessToken');
-        await SecureStore.deleteItemAsync('refreshToken');
-      }
-      
-      return Promise.reject(new Error('Session expired. Please login again.'));
-    }
-
-    return Promise.reject(error);
-  }
-);
+// Simple auth - no tokens needed for this implementation
 
 export default api;

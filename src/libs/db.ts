@@ -1,7 +1,7 @@
 import * as SQLite from 'expo-sqlite';
 import { Platform } from 'react-native';
 
-const DB_NAME = 'indra.db';
+const DB_NAME = 'urjasarthi.db';
 const DB_VERSION = 3; // Increment when schema changes
 
 let db: SQLite.SQLiteDatabase | null = null;

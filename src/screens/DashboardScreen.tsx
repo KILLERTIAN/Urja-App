@@ -34,6 +34,9 @@ const DashboardScreen = () => {
   const navigation = useNavigation();
   const { tasks, setTasks, isOnline } = useStore();
 
+  // Ensure tasks is always an array
+  const safeTasks = Array.isArray(tasks) ? tasks : [];
+
   const { data, isLoading, refetch } = useQuery({
     queryKey: ["tasks"],
     queryFn: fetchTasks,
@@ -41,7 +44,8 @@ const DashboardScreen = () => {
   });
 
   useEffect(() => {
-    if (data) {
+    if (data && Array.isArray(data)) {
+      console.log('📋 Setting tasks:', data.length, 'tasks');
       setTasks(data);
       saveTasks(data).catch(console.error);
     }
@@ -211,7 +215,7 @@ const DashboardScreen = () => {
   };
 
   // Show loading skeleton while data is loading
-  if (isLoading && tasks.length === 0) {
+  if (isLoading && safeTasks.length === 0) {
     return (
       <View style={styles.container}>
         <StatusBar
@@ -322,7 +326,7 @@ const DashboardScreen = () => {
                 style={styles.statGradient}
               >
                 <Text style={styles.statNumber}>
-                  {tasks.filter((t) => t.status === "in_progress").length}
+                  {safeTasks.filter((t) => t.status === "in_progress").length}
                 </Text>
                 <Text style={styles.statLabel}>Active</Text>
               </LinearGradient>
@@ -336,7 +340,7 @@ const DashboardScreen = () => {
                 style={styles.statGradient}
               >
                 <Text style={styles.statNumber}>
-                  {tasks.filter((t) => t.status === "completed").length}
+                  {safeTasks.filter((t) => t.status === "completed").length}
                 </Text>
                 <Text style={styles.statLabel}>Done</Text>
               </LinearGradient>
@@ -346,7 +350,7 @@ const DashboardScreen = () => {
       </LinearGradient>
 
       <FlatList
-        data={tasks}
+        data={safeTasks}
         renderItem={renderTask}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.list}
