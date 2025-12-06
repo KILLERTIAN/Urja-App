@@ -213,6 +213,55 @@ export const initDatabase = async (): Promise<void> => {
         duration_minutes INTEGER
       );
 
+      -- Tasks table (for worker task management)
+      CREATE TABLE IF NOT EXISTS tasks (
+        task_id VARCHAR(100) PRIMARY KEY DEFAULT 'task-' || substr(md5(random()::text), 1, 8),
+        substation_name VARCHAR(255) NOT NULL,
+        substation_id VARCHAR(100),
+        lat DOUBLE PRECISION,
+        lng DOUBLE PRECISION,
+        description TEXT NOT NULL,
+        priority VARCHAR(50) DEFAULT 'medium',
+        status VARCHAR(50) DEFAULT 'assigned',
+        assigned_worker_id UUID REFERENCES users(user_id),
+        checklist JSONB DEFAULT '[]',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        assigned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+
+      -- Task reports table (submitted by workers)
+      CREATE TABLE IF NOT EXISTS task_reports (
+        report_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        task_id VARCHAR(100) REFERENCES tasks(task_id) ON DELETE CASCADE,
+        worker_id UUID REFERENCES users(user_id),
+        notes TEXT,
+        severity VARCHAR(50) DEFAULT 'normal',
+        checklist_data JSONB DEFAULT '[]',
+        photos JSONB DEFAULT '[]',
+        videos JSONB DEFAULT '[]',
+        submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+
+      -- ML Alerts table (system-generated alerts)
+      CREATE TABLE IF NOT EXISTS ml_alerts (
+        alert_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        alert_type VARCHAR(100) NOT NULL,
+        message TEXT NOT NULL,
+        severity VARCHAR(50) DEFAULT 'medium',
+        recommendation TEXT,
+        substation_name VARCHAR(255),
+        substation_id VARCHAR(100),
+        lat DOUBLE PRECISION,
+        lng DOUBLE PRECISION,
+        confidence NUMERIC(3, 2),
+        model_name VARCHAR(100),
+        status VARCHAR(50) DEFAULT 'active',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        resolved_at TIMESTAMP,
+        task_id VARCHAR(100) REFERENCES tasks(task_id)
+      );
+
       -- Indices for performance
       CREATE INDEX IF NOT EXISTS idx_assets_type ON assets(type);
       CREATE INDEX IF NOT EXISTS idx_assets_status ON assets(current_status);
@@ -232,6 +281,14 @@ export const initDatabase = async (): Promise<void> => {
       CREATE INDEX IF NOT EXISTS idx_repairs_equipment ON equipment_repairs(equipment_id);
       CREATE INDEX IF NOT EXISTS idx_repairs_status ON equipment_repairs(status);
       CREATE INDEX IF NOT EXISTS idx_inspections_equipment ON equipment_inspections(equipment_id);
+      CREATE INDEX IF NOT EXISTS idx_tasks_worker ON tasks(assigned_worker_id);
+      CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status);
+      CREATE INDEX IF NOT EXISTS idx_tasks_priority ON tasks(priority);
+      CREATE INDEX IF NOT EXISTS idx_reports_task ON task_reports(task_id);
+      CREATE INDEX IF NOT EXISTS idx_reports_worker ON task_reports(worker_id);
+      CREATE INDEX IF NOT EXISTS idx_alerts_status ON ml_alerts(status);
+      CREATE INDEX IF NOT EXISTS idx_alerts_severity ON ml_alerts(severity);
+      CREATE INDEX IF NOT EXISTS idx_alerts_created ON ml_alerts(created_at);
     `);
 
     // Insert sample transformer data

@@ -33,8 +33,14 @@ initDatabase()
     console.log('⚠️  Fix database connection and restart server\n');
   });
 
+// Import task and alert routes
+import taskRoutes from './routes/tasks';
+import alertRoutes from './routes/alerts';
+
 // Mount authentication routes
 app.use('/api/auth', authRoutes);
+app.use('/api/tasks', taskRoutes);
+app.use('/api/alerts', alertRoutes);
 
 // Health check
 app.get('/health', (req: Request, res: Response) => {
@@ -48,41 +54,71 @@ app.get('/health', (req: Request, res: Response) => {
 
 // ============= WORKER TASK ENDPOINTS =============
 
-// Submit worker report
+// Submit worker report - now saves to database
 app.post('/api/worker/reports', upload.any(), async (req: Request, res: Response) => {
   try {
     // Handle both JSON and FormData
-    let taskId, notes, severity, checklistData;
+    let taskId, workerId, notes, severity, checklistData;
     
     if (req.body.taskId) {
       // JSON body
-      ({ taskId, notes, severity, checklistData } = req.body);
+      ({ taskId, workerId, notes, severity, checklistData } = req.body);
     } else if (req.body) {
       // FormData - parse from string fields
       taskId = req.body.taskId || 'unknown';
+      workerId = req.body.workerId;
       notes = req.body.notes || '';
       severity = req.body.severity || 'normal';
       checklistData = req.body.checklistData ? JSON.parse(req.body.checklistData) : [];
     }
     
     const files = req.files as Express.Multer.File[] || [];
-    const photos = files.filter(f => f.mimetype.startsWith('image/')).length;
-    const videos = files.filter(f => f.mimetype.startsWith('video/')).length;
+    const photoFiles = files.filter(f => f.mimetype.startsWith('image/')).map(f => f.filename);
+    const videoFiles = files.filter(f => f.mimetype.startsWith('video/')).map(f => f.filename);
     
     console.log('📝 Report submitted for task:', taskId);
     console.log('   Severity:', severity);
     console.log('   Notes:', notes?.substring(0, 50) + '...');
-    console.log('   Photos:', photos);
-    console.log('   Videos:', videos);
+    console.log('   Photos:', photoFiles.length);
+    console.log('   Videos:', videoFiles.length);
     console.log('   Checklist items:', checklistData?.length || 0);
     
-    // In a real app, you would save this to the database
-    // For now, just acknowledge receipt
+    // Save report to database
+    const reportResult = await pool.query(`
+      INSERT INTO task_reports (
+        task_id,
+        worker_id,
+        notes,
+        severity,
+        checklist_data,
+        photos,
+        videos,
+        submitted_at
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
+      RETURNING *
+    `, [
+      taskId,
+      workerId,
+      notes,
+      severity,
+      JSON.stringify(checklistData),
+      JSON.stringify(photoFiles),
+      JSON.stringify(videoFiles)
+    ]);
+
+    // Update task status to completed
+    await pool.query(`
+      UPDATE tasks
+      SET status = 'completed', updated_at = NOW()
+      WHERE task_id = $1
+    `, [taskId]);
+
+    console.log(`✅ Report saved to database: ${reportResult.rows[0].report_id}`);
     
     res.json({
       success: true,
       message: 'Report submitted successfully',
-      reportId: `report-${Date.now()}`,
+      reportId: reportResult.rows[0].report_id,
       timestamp: new Date().toISOString()
     });
   } catch (error: any) {
@@ -95,86 +131,40 @@ app.post('/api/worker/reports', upload.any(), async (req: Request, res: Response
   }
 });
 
-// Get worker tasks (for mobile app)
+// Get worker tasks (for mobile app) - now uses database
 app.get('/api/worker/tasks', async (req: Request, res: Response) => {
   try {
-    // Mock tasks for demonstration
-    const mockTasks = [
-      {
-        id: 'task-001',
-        substationId: 'sub-001',
-        substationName: 'Powai 220kV Substation',
-        lat: 19.1197,
-        lng: 72.9078,
-        status: 'assigned',
-        priority: 'high',
-        assignedAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(), // 2 hours ago
-        description: 'Routine inspection of 220kV transformer and associated equipment',
-        checklist: [
-          { id: 'c1', label: 'Visual inspection of transformer', checked: false, required: true },
-          { id: 'c2', label: 'Check oil levels and temperature', checked: false, required: true },
-          { id: 'c3', label: 'Inspect bushings for damage', checked: false, required: true },
-          { id: 'c4', label: 'Test cooling system', checked: false, required: false },
-          { id: 'c5', label: 'Document readings', checked: false, required: true },
-        ],
-      },
-      {
-        id: 'task-002',
-        substationId: 'sub-002',
-        substationName: 'Andheri 132kV Substation',
-        lat: 19.1136,
-        lng: 72.8697,
-        status: 'in_progress',
-        priority: 'urgent',
-        assignedAt: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString(), // 4 hours ago
-        description: 'Emergency maintenance - Circuit breaker malfunction reported',
-        checklist: [
-          { id: 'c1', label: 'Isolate affected circuit', checked: true, required: true },
-          { id: 'c2', label: 'Inspect circuit breaker mechanism', checked: true, required: true },
-          { id: 'c3', label: 'Test protection relays', checked: false, required: true },
-          { id: 'c4', label: 'Replace faulty components', checked: false, required: true },
-          { id: 'c5', label: 'Perform functional test', checked: false, required: true },
-        ],
-      },
-      {
-        id: 'task-003',
-        substationId: 'sub-003',
-        substationName: 'Bandra 400kV Substation',
-        lat: 19.0596,
-        lng: 72.8295,
-        status: 'assigned',
-        priority: 'medium',
-        assignedAt: new Date(Date.now() - 1 * 60 * 60 * 1000).toISOString(), // 1 hour ago
-        description: 'Quarterly preventive maintenance of 400kV equipment',
-        checklist: [
-          { id: 'c1', label: 'Clean insulators', checked: false, required: true },
-          { id: 'c2', label: 'Check grounding connections', checked: false, required: true },
-          { id: 'c3', label: 'Inspect surge arresters', checked: false, required: true },
-          { id: 'c4', label: 'Test emergency systems', checked: false, required: false },
-        ],
-      },
-      {
-        id: 'task-004',
-        substationId: 'sub-004',
-        substationName: 'Vikhroli 132kV Substation',
-        lat: 19.1076,
-        lng: 72.9256,
-        status: 'completed',
-        priority: 'low',
-        assignedAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(), // 1 day ago
-        description: 'Monthly inspection and meter reading',
-        checklist: [
-          { id: 'c1', label: 'Record meter readings', checked: true, required: true },
-          { id: 'c2', label: 'Visual inspection', checked: true, required: true },
-          { id: 'c3', label: 'Check for abnormalities', checked: true, required: true },
-        ],
-      },
-    ];
+    // Get all tasks from database
+    const result = await pool.query(`
+      SELECT 
+        t.task_id as id,
+        t.substation_id as "substationId",
+        t.substation_name as "substationName",
+        t.lat,
+        t.lng,
+        t.status,
+        t.priority,
+        t.assigned_at as "assignedAt",
+        t.description,
+        t.checklist,
+        u.name as assigned_worker_name,
+        u.email as assigned_worker_email
+      FROM tasks t
+      LEFT JOIN users u ON t.assigned_worker_id = u.user_id
+      ORDER BY 
+        CASE t.priority
+          WHEN 'urgent' THEN 1
+          WHEN 'high' THEN 2
+          WHEN 'medium' THEN 3
+          WHEN 'low' THEN 4
+        END,
+        t.created_at DESC
+    `);
 
     res.json({
       success: true,
-      tasks: mockTasks,
-      message: `${mockTasks.length} tasks found`
+      tasks: result.rows,
+      message: `${result.rows.length} tasks found`
     });
   } catch (error: any) {
     console.error('Get worker tasks error:', error);
