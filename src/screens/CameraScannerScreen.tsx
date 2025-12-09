@@ -134,11 +134,31 @@ const CameraScannerScreen = () => {
       }),
     ]).start();
 
-    // Navigate to equipment detail screen with QR code
+    // Parse QR code data
+    // Expected format: urja://component/{equipment_id}?type={equipment_type}
+    let equipmentId = '';
+    let equipmentType = '';
+    
+    try {
+      if (data.startsWith('urja://component/')) {
+        const url = new URL(data);
+        const pathParts = url.pathname.split('/');
+        equipmentId = pathParts[pathParts.length - 1];
+        equipmentType = url.searchParams.get('type') || '';
+      } else {
+        // Fallback: treat data as equipment ID
+        equipmentId = data;
+      }
+    } catch (error) {
+      console.error('Error parsing QR code:', error);
+      equipmentId = data;
+    }
+
+    // Navigate to component detail screen
     setTimeout(() => {
-      // Navigate to equipment detail screen
-      (navigation as any).navigate('EquipmentDetail', { 
-        qrCode: data 
+      (navigation as any).navigate('ComponentDetail', { 
+        equipmentId,
+        equipmentType
       });
       
       // Reset state for next scan

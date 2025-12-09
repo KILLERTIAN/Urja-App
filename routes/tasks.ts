@@ -85,8 +85,31 @@ router.post('/', async (req: Request, res: Response) => {
       checklist
     } = req.body;
 
+    console.log('📝 Creating task with data:', {
+      substationName,
+      substationId,
+      lat,
+      lng,
+      description,
+      priority,
+      assignedWorkerId,
+      checklistLength: checklist?.length || 0
+    });
+
+    // Validate required fields
+    if (!substationName || !description || !assignedWorkerId) {
+      return res.status(400).json({
+        success: false,
+        message: 'Missing required fields: substationName, description, assignedWorkerId'
+      });
+    }
+
+    // Generate task_id manually to ensure it works
+    const taskId = `TASK-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+
     const result = await pool.query(`
       INSERT INTO tasks (
+        task_id,
         substation_name,
         substation_id,
         lat,
@@ -97,14 +120,16 @@ router.post('/', async (req: Request, res: Response) => {
         checklist,
         status,
         created_at,
-        updated_at
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'assigned', NOW(), NOW())
+        updated_at,
+        assigned_at
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'assigned', NOW(), NOW(), NOW())
       RETURNING *
     `, [
+      taskId,
       substationName,
-      substationId,
-      lat,
-      lng,
+      substationId || `SUB-${Date.now()}`,
+      lat || 19.1197,
+      lng || 72.9078,
       description,
       priority || 'medium',
       assignedWorkerId,
@@ -115,19 +140,22 @@ router.post('/', async (req: Request, res: Response) => {
 
     // Get worker info
     const workerResult = await pool.query(
-      'SELECT name, email FROM users WHERE user_id = $1',
+      'SELECT name, email, phone_number FROM users WHERE user_id = $1',
       [assignedWorkerId]
     );
 
-    console.log(`✅ Task created: ${task.task_id} assigned to ${workerResult.rows[0]?.name}`);
+    const worker = workerResult.rows[0];
+
+    console.log(`✅ Task created: ${task.task_id} assigned to ${worker?.name || 'Unknown'}`);
 
     res.status(201).json({
       success: true,
       message: 'Task created successfully',
       task: {
         ...task,
-        assigned_worker_name: workerResult.rows[0]?.name,
-        assigned_worker_email: workerResult.rows[0]?.email
+        assigned_worker_name: worker?.name,
+        assigned_worker_email: worker?.email,
+        assigned_worker_phone: worker?.phone_number
       }
     });
   } catch (error: any) {

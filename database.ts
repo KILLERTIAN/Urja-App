@@ -215,7 +215,7 @@ export const initDatabase = async (): Promise<void> => {
 
       -- Tasks table (for worker task management)
       CREATE TABLE IF NOT EXISTS tasks (
-        task_id VARCHAR(100) PRIMARY KEY DEFAULT 'task-' || substr(md5(random()::text), 1, 8),
+        task_id VARCHAR(100) PRIMARY KEY,
         substation_name VARCHAR(255) NOT NULL,
         substation_id VARCHAR(100),
         lat DOUBLE PRECISION,

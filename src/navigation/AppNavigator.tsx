@@ -31,6 +31,7 @@ import ProfileScreen from "../screens/ProfileScreen";
 import CameraScannerScreen from "../screens/CameraScannerScreen";
 import ScanResultScreen from "../screens/ScanResultScreen";
 import EquipmentDetailScreen from "../screens/EquipmentDetailScreen";
+import ComponentDetailScreen from "../screens/ComponentDetailScreen";
 
 export type RootStackParamList = {
   Login: undefined;
@@ -40,6 +41,7 @@ export type RootStackParamList = {
   CameraScanner: undefined;
   ScanResult: { componentData: any };
   EquipmentDetail: { qrCode: string };
+  ComponentDetail: { equipmentId: string; equipmentType: string };
 };
 
 export type MainTabParamList = {
@@ -373,6 +375,16 @@ const AppNavigator = () => {
             <Stack.Screen
               name="EquipmentDetail"
               component={EquipmentDetailScreen}
+              options={{
+                headerShown: false,
+                presentation: "modal",
+                animation: "slide_from_bottom",
+                animationDuration: 300,
+              }}
+            />
+            <Stack.Screen
+              name="ComponentDetail"
+              component={ComponentDetailScreen}
               options={{
                 headerShown: false,
                 presentation: "modal",
